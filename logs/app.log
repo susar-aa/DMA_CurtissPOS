@@ -1,0 +1,82 @@
+[2026-09-24 10:11:40] [ERROR] UserID: Guest/CLI | IP: CLI | SQL fetchOne Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(44): Auth::attempt('superadmin', 'Password@123')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:11:40] [ERROR] UserID: Guest/CLI | IP: CLI | Authentication Attempt Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(44): Auth::attempt('superadmin', 'Password@123')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:11:40] [ERROR] UserID: Guest/CLI | IP: CLI | SQL fetchOne Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(47): Auth::attempt('superadmin', 'WrongPassword')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:11:40] [ERROR] UserID: Guest/CLI | IP: CLI | Authentication Attempt Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(47): Auth::attempt('superadmin', 'WrongPassword')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:11:40] [ERROR] UserID: Guest/CLI | IP: CLI | Stage 1 Verification Test Error Log Entry | File: N/A(0)
+Trace: {
+    "test_key": "test_value"
+}
+----------------------------------------
+[2026-09-24 10:12:31] [ERROR] UserID: Guest/CLI | IP: CLI | SQL fetchOne Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(44): Auth::attempt('superadmin', 'Password@123')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:12:31] [ERROR] UserID: Guest/CLI | IP: CLI | Authentication Attempt Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(44): Auth::attempt('superadmin', 'Password@123')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:12:31] [ERROR] UserID: Guest/CLI | IP: CLI | SQL fetchOne Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(47): Auth::attempt('superadmin', 'WrongPassword')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:12:31] [ERROR] UserID: Guest/CLI | IP: CLI | Authentication Attempt Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 C:\xampp\htdocs\CURTISS\Kandy Kids\tests\verify_stage1.php(47): Auth::attempt('superadmin', 'WrongPassword')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:12:31] [ERROR] UserID: Guest/CLI | IP: CLI | Stage 1 Verification Test Error Log Entry | File: N/A(0)
+Trace: {
+    "test_key": "test_value"
+}
+----------------------------------------
+[2026-09-24 10:12:42] [ERROR] UserID: Guest/CLI | IP: CLI | SQL fetchOne Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 Command line code(1): Auth::attempt('superadmin', 'Password@123')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:12:42] [ERROR] UserID: Guest/CLI | IP: CLI | Authentication Attempt Failed: SQLSTATE[HY093]: Invalid parameter number | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67)
+Trace: #0 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Database.php(67): PDOStatement->execute(Array)
+#1 C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(29): Database::fetchOne('\n              ...', Array)
+#2 Command line code(1): Auth::attempt('superadmin', 'Password@123')
+#3 {main}
+----------------------------------------
+[2026-09-24 10:13:38] [ERROR] UserID: Guest/CLI | IP: CLI | PHP Error: session_regenerate_id(): Session ID cannot be regenerated after headers have already been sent | File: C:\xampp\htdocs\CURTISS\Kandy Kids\core\Auth.php(45)
+Trace: {
+    "severity": 2,
+    "file": "C:\\xampp\\htdocs\\CURTISS\\Kandy Kids\\core\\Auth.php",
+    "line": 45
+}
+----------------------------------------
+[2026-09-24 10:13:38] [ERROR] UserID: 1 | IP: CLI | Stage 1 Verification Test Error Log Entry | File: N/A(0)
+Trace: {
+    "test_key": "test_value"
+}
+----------------------------------------
