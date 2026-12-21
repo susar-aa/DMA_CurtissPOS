@@ -2280,6 +2280,10 @@
             background: linear-gradient(135deg, #190933 0%, #2b1354 50%, #3e1b78 100%);
             border-color: rgba(168, 85, 247, 0.35);
         }
+        .payment-method-btn[data-method="Cheque"] {
+            background: linear-gradient(135deg, #062133 0%, #0b3957 50%, #0e4f78 100%);
+            border-color: rgba(14, 165, 233, 0.35);
+        }
         .payment-method-btn[data-method="Credit"] {
             background: linear-gradient(135deg, #270611 0%, #400b1d 50%, #591029 100%);
             border-color: rgba(244, 63, 94, 0.35);
@@ -2357,6 +2361,12 @@
             box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.45), 0 0 24px rgba(168, 85, 247, 0.75), 0 14px 28px rgba(0, 0, 0, 0.5) !important;
         }
         .payment-method-btn[data-method="Bank"].active::after { color: #c084fc; border-color: #a855f7; }
+
+        .payment-method-btn[data-method="Cheque"].active {
+            border: 2.5px solid #0ea5e9 !important;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.45), 0 0 24px rgba(14, 165, 233, 0.75), 0 14px 28px rgba(0, 0, 0, 0.5) !important;
+        }
+        .payment-method-btn[data-method="Cheque"].active::after { color: #38bdf8; border-color: #0ea5e9; }
 
         .payment-method-btn[data-method="Credit"].active {
             border: 2.5px solid #f43f5e !important;
@@ -3791,15 +3801,23 @@
                         <div class="split-card" style="border-top: 4px solid #0284c7;">
                             <div class="split-card-header">
                                 <span class="split-card-title"><i class="fa-solid fa-money-check-dollar" style="color: #0284c7;"></i> Cheque</span>
-                                <button type="button" class="btn-fill-exact" onclick="fillSplitField('split-cheque-amount')">Fill Remaining</button>
+                                <div style="display: flex; align-items: center; gap: 5px;">
+                                    <button type="button" onclick="openCustomerModalFromCredit()" style="background: #f0f9ff; border: 1px solid #bae6fd; color: #0369a1; font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; cursor: pointer;" title="Select or change customer for cheque">
+                                        <i class="fa-solid fa-user-pen me-1"></i> Change
+                                    </button>
+                                    <button type="button" class="btn-fill-exact" onclick="fillSplitField('split-cheque-amount')">Fill Remaining</button>
+                                </div>
                             </div>
                             <div class="split-input-wrapper">
                                 <span class="currency-prefix">LKR</span>
                                 <input type="number" id="split-cheque-amount" class="split-amount-input" placeholder="0.00" step="0.01" oninput="recalculateSplitSummary()" style="height: 38px; font-size: 1.25rem;">
                             </div>
                             <div id="split-cheque-details" style="display: none; margin-top: 0.35rem; padding: 0.45rem 0.65rem; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px;">
-                                <div id="split-cheque-walkin-warn" style="display: none; color: #b91c1c; font-size: 0.72rem; font-weight: 800; margin-bottom: 0.35rem;">
-                                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Registered customer required for Cheque.
+                                <div id="split-cheque-walkin-warn" style="display: none; color: #b91c1c; font-size: 0.72rem; font-weight: 800; margin-bottom: 0.35rem; justify-content: space-between; align-items: center; gap: 6px;">
+                                    <span><i class="fa-solid fa-triangle-exclamation me-1"></i> Registered customer required for Cheque.</span>
+                                    <button type="button" onclick="openCustomerModalFromCredit()" style="background: #ffffff; border: 1px solid #dc2626; color: #b91c1c; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
+                                        Select Customer
+                                    </button>
                                 </div>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-bottom: 0.35rem;">
                                     <input type="text" id="split-cheque-bank-input" class="split-select-input" placeholder="Bank Name *" style="width: 100%; height: 30px; font-size: 0.78rem;">
@@ -3824,9 +3842,9 @@
                         <span>Save & WhatsApp</span>
                     </button>
 
-                    <button type="button" class="btn-pay-action btn-pay-print" id="btn-save-print-sale" onclick="finalizeSale('print')" title="Save Bill and print receipt (Ctrl + Enter)">
-                        <i class="fa-solid fa-print" style="font-size: 1.15rem;"></i>
-                        <span>Save & Print Bill</span>
+                    <button type="button" class="btn-pay-action btn-pay-print" id="btn-save-print-sale" onclick="finalizeSale('save')" title="Save Bill (Ctrl + Enter)">
+                        <i class="fa-solid fa-check" style="font-size: 1.15rem;"></i>
+                        <span>Save</span>
                     </button>
                 </div>
             </div>
@@ -6451,6 +6469,14 @@
                         splitCredit.select();
                     }, 80);
                 }
+            } else if (activePaymentMethod === 'Cheque') {
+                const isWalkinCust = !currentCustomer || currentCustomer.is_walkin == 1 || currentCustomer.id == 1;
+                const chqWarn = document.getElementById('cheque-walkin-warning');
+                if (chqWarn) chqWarn.style.display = isWalkinCust ? 'flex' : 'none';
+                const chqBank = document.getElementById('pay-cheque-bank-input');
+                if (chqBank && !isWalkinCust) {
+                    setTimeout(() => chqBank.focus(), 80);
+                }
             } else if (activePaymentMethod === 'Credit') {
                 const creditInp = document.getElementById('pay-split-amount-input');
                 if (creditInp) {
@@ -7924,7 +7950,7 @@
                 chequeDetails.style.display = (chequeAmt > 0) ? 'block' : 'none';
                 const isWalkinCust = !currentCustomer || currentCustomer.is_walkin == 1 || currentCustomer.id == 1;
                 const splitChqWarn = document.getElementById('split-cheque-walkin-warn');
-                if (splitChqWarn) splitChqWarn.style.display = (chequeAmt > 0 && isWalkinCust) ? 'block' : 'none';
+                if (splitChqWarn) splitChqWarn.style.display = (chequeAmt > 0 && isWalkinCust) ? 'flex' : 'none';
             }
 
 
@@ -10209,48 +10235,6 @@
         // Full-Screen Customer Credit Outstanding & Collections Modal Helpers
         function openCreditCollectModal() {
             const modal = document.getElementById('modal-pos-credit-collect');
-            const iframe = document.getElementById('pos-credit-collect-iframe');
-            if (!modal || !iframe) return;
-
-            if (!iframe.src || iframe.src === 'about:blank' || !iframe.src.includes('customers.php')) {
-                iframe.src = 'customers.php?embedded=1';
-            }
-            openModal('modal-pos-credit-collect');
-        }
-
-        function closeCreditCollectModal() {
-            closeModal('modal-pos-credit-collect');
-            lastModalClosedTime = Date.now();
-            setTimeout(() => {
-                if (searchInput && !document.querySelector('.pos-modal.active')) {
-                    searchInput.focus();
-                }
-            }, 180);
-        }
-        window.openCreditCollectModal = openCreditCollectModal;
-        window.closeCreditCollectModal = closeCreditCollectModal;
-
-        // ==========================================
-        // CUSTOMER RETURN CREDIT NOTES REDEMPTION
-        // ==========================================
-        let appliedCreditNotes = [];
-        let activeLookedUpCreditNote = null;
-
-        function getRemainingCartDue() {
-            let subtotal = 0.00;
-            let eligibleSubtotal = 0.00;
-            let totalItemDiscounts = 0.00;
-            cart.forEach(item => {
-                const itemSubtotal = item.unit_price * item.quantity;
-                const parsedItemDisc = parseDiscountJS(item.discount_value, itemSubtotal);
-                const itemPromo = parseFloat(item.promo_discount_amount) || 0.00;
-                totalItemDiscounts += (parsedItemDisc.total_discount || 0);
-                const lineTotal = Math.max(0, itemSubtotal - parsedItemDisc.total_discount - itemPromo);
-                subtotal += lineTotal;
-                const hasItemDisc = (parsedItemDisc.total_discount > 0 || (String(item.discount_value || '').trim() !== ''));
-                const hasPromoDisc = (itemPromo > 0.001 || Boolean(item.applied_rule_id));
-                const isGift = Boolean(item.is_gift_voucher || item.is_gift_card || item.sku === 'SYS-GIFTCARD');
-                if (!hasItemDisc && !hasPromoDisc && !isGift) {
                     eligibleSubtotal += lineTotal;
                 }
             });
@@ -10804,10 +10788,10 @@
                     return;
                 }
 
-                // Ctrl + Enter -> Save & Print Bill
+                // Ctrl + Enter -> Save Bill
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                     e.preventDefault();
-                    finalizeSale('print');
+                    finalizeSale('save');
                     return;
                 }
 
