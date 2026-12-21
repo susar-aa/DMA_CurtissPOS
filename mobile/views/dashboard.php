@@ -20,7 +20,6 @@ require_once $posBasePath . '/core/Auth.php';
 require_once $posBasePath . '/core/Database.php';
 require_once $posBasePath . '/core/MaskingHelper.php';
 require_once $posBasePath . '/core/DashboardAnalytics.php';
-require_once $posBasePath . '/core/ExpiryManager.php';
 require_once $posBasePath . '/core/SalesTarget.php';
 
 if (!Auth::hasPermission('dashboard.view') && !Auth::hasRole('super_admin', 'admin', 'manager')) {
@@ -38,7 +37,7 @@ $branchCount = Database::fetchOne("SELECT COUNT(*) AS total FROM branches WHERE 
 $userCount = Database::fetchOne("SELECT COUNT(*) AS total FROM users WHERE status = 'active' AND deleted_at IS NULL")['total'] ?? 0;
 $auditCount = Auth::isSpecialUser() ? 0 : (Database::fetchOne("SELECT COUNT(*) AS total FROM audit_logs")['total'] ?? 0);
 $productCount = Database::fetchOne("SELECT COUNT(*) AS total FROM products WHERE status = 'active' AND deleted_at IS NULL")['total'] ?? 0;
-$brandCount = Database::fetchOne("SELECT COUNT(*) AS total FROM brands WHERE status = 'active' AND deleted_at IS NULL")['total'] ?? 0;
+$brandCount = 0;
 
 // ── Inventory metrics ────────────────────────────────────────────────────────
 if ($isAllBranches) {
@@ -113,7 +112,7 @@ $recentAudits = Auth::isSpecialUser() ? [] : Database::fetchAll("
     LIMIT 5
 ");
 
-$expirySummary = ExpiryManager::getExpirySummary($isAllBranches ? null : $branchIdCtx);
+$expirySummary = [];
 
 // ── Real-Time Sales & Analytics Data Integration ─────────────────────────────
 $dashboardFilters = [
@@ -171,7 +170,7 @@ $analyticsBundle = [
     'top_products'        => $productPerformance['top_sellers'] ?? [],
     'slow_movers'         => $productPerformance['slow_movers'] ?? [],
     'category_breakdown'  => $productPerformance['categories'] ?? [],
-    'brand_breakdown'     => $productPerformance['brands'] ?? [],
+    'brand_breakdown'     => [],
     'cashier_performance'=> $salesAnalytics['cashier_performance'] ?? [],
     'branch_performance' => $salesAnalytics['branch_performance'] ?? [],
     'customer_analytics'  => $salesAnalytics['customer_analytics'] ?? [],

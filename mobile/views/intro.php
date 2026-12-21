@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Kandy Kids POS - Mobile</title>
+    <title>DMA Auto Electricals POS - Mobile</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
@@ -58,7 +58,7 @@
 <body>
 
 <div class="intro-stage" id="introStage">
-    <div id="lottieContainer" class="intro-container" aria-label="Kandy Kids Intro Animation"></div>
+    <div id="lottieContainer" class="intro-container" aria-label="DMA Auto Electricals Intro Animation"></div>
 </div>
 
 <script>
@@ -111,7 +111,7 @@
                 renderer: 'svg',
                 loop: false,
                 autoplay: true,
-                path: 'assets/kandykids_animation.json',
+                path: 'assets/dma_animation.json',
                 rendererSettings: {
                     preserveAspectRatio: 'xMidYMid meet',
                     progressiveLoad: true

@@ -4,7 +4,7 @@
  * Strictly bypasses caching for all API endpoints, financial records, and dynamic routes.
  */
 
-const CACHE_NAME = 'curtiss-mobile-v1.3.5';
+const CACHE_NAME = 'curtiss-mobile-v1.4.0';
 const STATIC_ASSETS = [
     './',
     './manifest.json',
@@ -18,7 +18,7 @@ const STATIC_ASSETS = [
     './assets/js/pwa_install.js',
     './assets/js/html5-qrcode.min.js',
     './assets/js/lottie.min.js',
-    './assets/kandykids_animation.json',
+    './assets/dma_animation.json',
     './assets/icons/icon-192x192.png',
     './assets/icons/icon-512x512.png',
     './assets/icons/apple-touch-icon.png',

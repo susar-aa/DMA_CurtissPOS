@@ -164,15 +164,13 @@ switch ($action) {
                 p.cost,
                 p.selling_price,
                 p.selling_price AS unit_price, 
-                c.name AS category_name, 
-                b.name AS brand_name,
+                c.name AS category_name,
                 COALESCE(SUM(pl.remaining_quantity), 0) AS total_stock,
                 COALESCE(MIN(pl.selling_price), p.selling_price) AS min_price,
                 COALESCE(MAX(pl.selling_price), p.selling_price) AS max_price,
                 COUNT(pl.id) AS lot_count
             FROM products p
             LEFT JOIN categories c ON p.category_id = c.id
-            LEFT JOIN brands b ON p.brand_id = b.id
             LEFT JOIN product_lots pl ON p.id = pl.product_id 
                 AND pl.branch_id = :b 
                 AND pl.status = 'active'
@@ -267,10 +265,9 @@ switch ($action) {
         }
 
         $product = Database::fetchOne("
-            SELECT p.id, p.name, p.barcode, p.sku, p.cost, p.selling_price, p.selling_price AS unit_price, c.name AS category_name, b.name AS brand_name
+            SELECT p.id, p.name, p.barcode, p.sku, p.cost, p.selling_price, p.selling_price AS unit_price, c.name AS category_name
             FROM products p
             LEFT JOIN categories c ON p.category_id = c.id
-            LEFT JOIN brands b ON p.brand_id = b.id
             WHERE p.id = :id AND p.deleted_at IS NULL
         ", [':id' => $productId]);
 
@@ -287,7 +284,6 @@ switch ($action) {
                 pl.remaining_quantity AS quantity, 
                 pl.cost, 
                 pl.selling_price, 
-                pl.expiry_date,
                 pl.created_at
             FROM product_lots pl
             WHERE pl.product_id = :p 
@@ -314,7 +310,7 @@ switch ($action) {
             ]);
             
             $lots = Database::fetchAll("
-                SELECT pl.id, pl.lot_number, pl.remaining_quantity AS quantity, pl.cost, pl.selling_price, pl.expiry_date, pl.created_at
+                SELECT pl.id, pl.lot_number, pl.remaining_quantity AS quantity, pl.cost, pl.selling_price, pl.created_at
                 FROM product_lots pl
                 WHERE pl.product_id = :p AND pl.branch_id = :b AND pl.status IN ('active', 'depleted')
                 ORDER BY pl.id DESC
@@ -505,12 +501,16 @@ switch ($action) {
         $saleId = (int)$draftRes['sale_id'];
 
         // Step 2: Finalize Sale with Payment
-        $payments = [
-            [
-                'payment_method' => $paymentMethod,
-                'amount'         => $paidAmount > 0 ? $paidAmount : (float)$draftRes['total']
-            ]
+        $pmtLine = [
+            'payment_method' => $paymentMethod,
+            'amount'         => $paidAmount > 0 ? $paidAmount : (float)$draftRes['total']
         ];
+        if (strcasecmp($paymentMethod, 'Cheque') === 0) {
+            $pmtLine['bank_name']   = trim($inputData['bank_name'] ?? '');
+            $pmtLine['cheque_no']   = trim($inputData['cheque_no'] ?? '');
+            $pmtLine['cheque_date'] = trim($inputData['cheque_date'] ?? date('Y-m-d'));
+        }
+        $payments = [$pmtLine];
 
         $finalRes = Sale::finalizeSale($saleId, $payments, $userId, $branchId, $customerId);
 
@@ -518,7 +518,7 @@ switch ($action) {
             // Append formatted receipt data
             $receiptPrefix = file_exists(__DIR__ . '/../pos_receipt.php') ? '../pos_receipt.php' : '../POS/pos_receipt.php';
             $finalRes['receipt_url'] = $receiptPrefix . '?id=' . $saleId;
-            $finalRes['whatsapp_url'] = 'https://api.whatsapp.com/send?text=' . urlencode("Thank you for shopping at Kandy Kids! Receipt: #" . ($finalRes['sale_number'] ?? $saleId));
+            $finalRes['whatsapp_url'] = 'https://api.whatsapp.com/send?text=' . urlencode("Thank you for shopping at DMA Auto Electricals! Receipt: #" . ($finalRes['sale_number'] ?? $saleId));
         }
 
         echo json_encode($finalRes);

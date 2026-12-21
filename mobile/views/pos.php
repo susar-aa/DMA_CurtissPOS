@@ -137,12 +137,22 @@ require_once __DIR__ . '/header.php';
                 <button type="button" class="btn-secondary" id="payMethod_bank" onclick="selectPayMethod('Bank Transfer', this)">
                     <i class="fa-solid fa-building-columns" style="color: var(--primary);"></i> Bank
                 </button>
-                <button type="button" class="btn-secondary" id="payMethod_card" onclick="selectPayMethod('Card', this)">
-                    <i class="fa-solid fa-credit-card" style="color: var(--warning);"></i> Card
+                <button type="button" class="btn-secondary" id="payMethod_cheque" onclick="selectPayMethod('Cheque', this)">
+                    <i class="fa-solid fa-money-check-dollar" style="color: #0284c7;"></i> Cheque
                 </button>
                 <button type="button" class="btn-secondary" id="payMethod_credit" onclick="selectPayMethod('Customer Credit', this)">
                     <i class="fa-solid fa-handshake" style="color: #6366f1;"></i> Credit
                 </button>
+            </div>
+
+            <!-- Cheque Details (shown only when Cheque selected) -->
+            <div id="mobileChequeFields" style="display: none; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px;">
+                <div style="font-size: 11.5px; font-weight: 800; color: #0369a1; margin-bottom: 8px;">Cheque Details (Registered Customer Required)</div>
+                <input type="text" id="mobileChequeBank" placeholder="Bank Name *" style="width: 100%; height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 8px; font-size: 13px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <input type="text" id="mobileChequeNo" placeholder="Cheque No *" style="width: 100%; height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;">
+                    <input type="date" id="mobileChequeDate" value="<?= date('Y-m-d') ?>" style="width: 100%; height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;">
+                </div>
             </div>
 
             <!-- Paid Amount Input & Quick Shortcuts -->
@@ -391,7 +401,6 @@ require_once __DIR__ . '/header.php';
                     </div>
                     <div class="lot-pricing-row">
                         <span>Price: <strong>LKR ${price}</strong></span>
-                        <span>Exp: ${CurtissMobile.escapeHtml(l.expiry_date || 'N/A')}</span>
                     </div>
                 </div>
             `;
@@ -558,6 +567,8 @@ require_once __DIR__ . '/header.php';
         selectedPayMethod = method;
         document.querySelectorAll('#paymentModal .btn-secondary').forEach(b => b.style.borderColor = 'var(--border)');
         if (btnEl) btnEl.style.borderColor = 'var(--primary)';
+        const chqBox = document.getElementById('mobileChequeFields');
+        if (chqBox) chqBox.style.display = (method === 'Cheque') ? 'block' : 'none';
     }
 
     function setExactAmount() {
@@ -601,6 +612,15 @@ require_once __DIR__ . '/header.php';
             return;
         }
 
+        if (selectedPayMethod === 'Cheque') {
+            const bName = (document.getElementById('mobileChequeBank')?.value || '').trim();
+            const cNo = (document.getElementById('mobileChequeNo')?.value || '').trim();
+            if (!bName || !cNo) {
+                CurtissMobile.toast('Bank Name and Cheque Number are required.', 'error');
+                return;
+            }
+        }
+
         const btn = document.getElementById('btnFinalizeSale');
         btn.disabled = true;
         CurtissMobile.showLoading('Finalizing transaction...');
@@ -616,7 +636,10 @@ require_once __DIR__ . '/header.php';
             })),
             discount_amount: discount,
             payment_method: selectedPayMethod,
-            paid_amount: paidAmount
+            paid_amount: paidAmount,
+            bank_name: (document.getElementById('mobileChequeBank')?.value || '').trim(),
+            cheque_no: (document.getElementById('mobileChequeNo')?.value || '').trim(),
+            cheque_date: (document.getElementById('mobileChequeDate')?.value || '').trim()
         };
 
         const res = await CurtissMobile.request('checkout_sale', payload);

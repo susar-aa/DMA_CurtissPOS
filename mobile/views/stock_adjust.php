@@ -576,7 +576,6 @@ require_once __DIR__ . '/header.php';
                     </div>
                     <div class="adj-lot-sub">
                         <span>Cost: LKR ${CurtissMobile.formatMoney(l.cost)}</span>
-                        <span>Exp: ${CurtissMobile.escapeHtml(l.expiry_date || 'N/A')}</span>
                     </div>
                 </div>
             `).join('');
