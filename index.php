@@ -36,20 +36,6 @@ if (preg_match('/^reports\/([a-zA-Z0-9_-]+)$/', $path, $matches)) {
     exit();
 }
 
-// 2b. Handle /online and /online/{module} sub-routes (Online Store Management Panel)
-if ($path === 'online') {
-    header('Location: online_dashboard');
-    exit();
-}
-if (preg_match('/^online\/([a-zA-Z0-9_-]+)$/', $path, $matches)) {
-    $onlineModule = $matches[1];
-    $onlineFile = __DIR__ . '/online_' . $onlineModule . '.php';
-    if (file_exists($onlineFile)) {
-        require $onlineFile;
-        exit();
-    }
-}
-
 // 3. Handle direct clean URL to .php file (e.g., /login -> login.php)
 $targetFile = __DIR__ . '/' . $path . '.php';
 if (file_exists($targetFile)) {

@@ -11,7 +11,6 @@
  */
 
 // Ensure Auth and all constants are loaded (already included via config.php in layout chain)
-require_once __DIR__ . '/../core/OnlineContext.php';
 $navUser = Auth::user();
 $navScriptFull = basename($_SERVER['SCRIPT_NAME']);
 $navScript = preg_replace('/\.php$/i', '', $navScriptFull);
@@ -282,90 +281,8 @@ if (count($adminModules) > 0) {
     $categories[] = ['label' => 'Administration', 'icon' => navIcon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/>'), 'modules' => $adminModules];
 }
 
-// ── 7. ONLINE STORE (Stage 01-02 Foundation)
-if (!$navIsSpecial && OnlineContext::canAccess()) {
-    $onlineModules = [];
-    $onlineModules[] = [
-        'label'   => 'Online Overview',
-        'url'     => 'online_dashboard',
-        'scripts' => ['online_dashboard', 'online_dashboard.php'],
-        'desc'    => 'Digital commerce & transfer hub',
-        'icon'    => navIcon('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>'),
-    ];
-    $onlineModules[] = [
-        'label'   => 'Catalog & Variants',
-        'url'     => 'online_products',
-        'scripts' => ['online_products', 'online_products.php'],
-        'desc'    => 'Online products & SKU attributes',
-        'icon'    => navIcon('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>'),
-    ];
-    $onlineModules[] = [
-        'label'   => 'Stock Transfers',
-        'url'     => 'online_transfers',
-        'scripts' => ['online_transfers', 'online_transfers.php'],
-        'desc'    => 'Physical-to-online dispatch & receive',
-        'icon'    => navIcon('<polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>'),
-    ];
-    $onlineModules[] = [
-        'label'   => 'Orders & Fulfillment',
-        'url'     => 'online_orders',
-        'scripts' => ['online_orders', 'online_orders.php'],
-        'desc'    => 'Hold reservations & payment verification',
-        'icon'    => navIcon('<circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>'),
-    ];
-    $onlineModules[] = [
-        'label'   => 'Delivery & Logistics',
-        'url'     => 'online_delivery',
-        'scripts' => ['online_delivery', 'online_delivery.php'],
-        'desc'    => 'Courier dispatch & COD collection',
-        'icon'    => navIcon('<rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle>'),
-    ];
-    $onlineModules[] = [
-        'label'   => 'Online Finance',
-        'url'     => 'online_accounting',
-        'scripts' => ['online_accounting', 'online_accounting.php'],
-        'desc'    => 'Isolated COA & gateway settlements',
-        'icon'    => navIcon('<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'),
-    ];
-    $onlineModules[] = [
-        'label'   => 'Storefront CMS',
-        'url'     => 'online_website',
-        'scripts' => ['online_website', 'online_website.php'],
-        'desc'    => 'Banners, SEO & homepage collections',
-        'icon'    => navIcon('<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>'),
-    ];
-    $onlineModules[] = [
-        'label'   => 'Store Settings',
-        'url'     => 'online_settings',
-        'scripts' => ['online_settings', 'online_settings.php'],
-        'desc'    => 'Policies, shipping rates & domain',
-        'icon'    => navIcon('<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0 .33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>'),
-    ];
-    $categories[] = [
-        'label'   => 'Online Store',
-        'icon'    => navIcon('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>'),
-        'modules' => $onlineModules,
-    ];
-}
-
 // ─── Current page label mapping ────────────────────────────────────────────────
 $pageLabelMap = [
-    'online_dashboard'      => 'Online Overview',
-    'online_dashboard.php'  => 'Online Overview',
-    'online_products'       => 'Online Catalog',
-    'online_products.php'   => 'Online Catalog',
-    'online_transfers'      => 'Stock Transfers',
-    'online_transfers.php'  => 'Stock Transfers',
-    'online_orders'         => 'Online Orders',
-    'online_orders.php'     => 'Online Orders',
-    'online_delivery'       => 'Online Delivery',
-    'online_delivery.php'   => 'Online Delivery',
-    'online_accounting'     => 'Online Finance',
-    'online_accounting.php' => 'Online Finance',
-    'online_website'        => 'Storefront CMS',
-    'online_website.php'    => 'Storefront CMS',
-    'online_settings'       => 'Store Settings',
-    'online_settings.php'   => 'Store Settings',
     'dashboard'             => 'Dashboard',
     'dashboard.php'         => 'Dashboard',
     'audit_logs'            => 'Audit Logs',
@@ -532,7 +449,7 @@ window.CURTISS_NAV = <?= json_encode([
     'user'            => $navUserData,
     'hasDashboard'    => Auth::hasPermission('dashboard.view'),
     'hasPOS'          => Auth::hasPermission('pos.access'),
-    'hasOnlineStore'  => OnlineContext::canAccess(),
+    'hasOnlineStore'  => false,
     'defaultRedirect' => Auth::getDefaultRedirectUrl(),
     'bizDay'          => $bizDay,
     'quickActions'    => $quickActions,
