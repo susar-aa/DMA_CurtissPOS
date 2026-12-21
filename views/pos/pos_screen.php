@@ -3565,6 +3565,10 @@
                             <i class="fa-solid fa-building-columns"></i>
                             <span>Bank</span>
                         </button>
+                        <button type="button" class="payment-method-btn" data-method="Cheque" onclick="switchPaymentMethod('Cheque')">
+                            <i class="fa-solid fa-money-check-dollar"></i>
+                            <span>Cheque</span>
+                        </button>
                         <button type="button" class="payment-method-btn" data-method="Credit" onclick="switchPaymentMethod('Credit')">
                             <i class="fa-solid fa-handshake-angle"></i>
                             <span>Credit</span>
@@ -3645,6 +3649,43 @@
                                         Transfer Reference / Slip No <span style="font-weight: normal; font-size: 0.72rem; color: #64748b;">(Optional)</span>
                                     </label>
                                     <input type="text" id="pay-bank-ref-input" class="split-select-input" placeholder="e.g. Slip #49120 or Tx Ref" style="width: 100%; height: 38px; font-size: 0.84rem;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cheque Specific Method Details -->
+                        <div id="cheque-payment-section" style="display: none;">
+                            <div id="cheque-walkin-warning" style="display: none; margin-bottom: 0.65rem; padding: 0.65rem 0.85rem; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px; color: #991b1b; font-size: 0.82rem; font-weight: 700; justify-content: space-between; align-items: center; gap: 10px;">
+                                <span><i class="fa-solid fa-triangle-exclamation me-1"></i> Cheque payment requires a registered customer (Walk-in blocked).</span>
+                                <button type="button" onclick="openCustomerModalFromCredit()" style="background: #ffffff; border: 1.5px solid #dc2626; color: #b91c1c; padding: 4px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                                    <i class="fa-solid fa-user-pen"></i> Select Customer
+                                </button>
+                            </div>
+                            <div class="pay-amount-box" id="cheque-fields-wrap">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 0.55rem;">
+                                    <div>
+                                        <label for="pay-cheque-bank-input" style="font-weight: 800; font-size: 0.82rem; color: #475569; display: block; margin-bottom: 0.25rem;">
+                                            Bank Name <span style="color: #dc2626;">*</span>
+                                        </label>
+                                        <input type="text" id="pay-cheque-bank-input" class="split-select-input" placeholder="e.g. Sampath Bank, BOC, HNB" style="width: 100%; height: 38px; font-size: 0.84rem;">
+                                    </div>
+                                    <div>
+                                        <label for="pay-cheque-no-input" style="font-weight: 800; font-size: 0.82rem; color: #475569; display: block; margin-bottom: 0.25rem;">
+                                            Cheque Number <span style="color: #dc2626;">*</span>
+                                        </label>
+                                        <input type="text" id="pay-cheque-no-input" class="split-select-input" placeholder="e.g. 458921" style="width: 100%; height: 38px; font-size: 0.84rem;">
+                                    </div>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 0.75rem;">
+                                    <div style="flex: 1;">
+                                        <label for="pay-cheque-date-input" style="font-weight: 800; font-size: 0.82rem; color: #475569; display: block; margin-bottom: 0.25rem;">
+                                            Cheque Date <span style="color: #dc2626;">*</span>
+                                        </label>
+                                        <input type="date" id="pay-cheque-date-input" class="split-select-input" value="<?= date('Y-m-d') ?>" style="width: 100%; height: 38px; font-size: 0.84rem;">
+                                    </div>
+                                    <div style="flex: 1; font-size: 0.74rem; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; padding: 0.5rem 0.65rem; border-radius: 8px; font-weight: 700;">
+                                        <i class="fa-solid fa-building-columns me-1"></i> Automatically hits the default Bank Account upon confirmation.
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -3743,6 +3784,28 @@
                             </div>
                             <div id="split-credit-info" style="margin-top: 0.35rem; font-size: 0.74rem; color: #64748b; background: #fffbeb; padding: 0.45rem 0.65rem; border-radius: 8px;">
                                 <!-- JS populated credit info -->
+                            </div>
+                        </div>
+
+                        <!-- Card 5: Cheque Payment -->
+                        <div class="split-card" style="border-top: 4px solid #0284c7;">
+                            <div class="split-card-header">
+                                <span class="split-card-title"><i class="fa-solid fa-money-check-dollar" style="color: #0284c7;"></i> Cheque</span>
+                                <button type="button" class="btn-fill-exact" onclick="fillSplitField('split-cheque-amount')">Fill Remaining</button>
+                            </div>
+                            <div class="split-input-wrapper">
+                                <span class="currency-prefix">LKR</span>
+                                <input type="number" id="split-cheque-amount" class="split-amount-input" placeholder="0.00" step="0.01" oninput="recalculateSplitSummary()" style="height: 38px; font-size: 1.25rem;">
+                            </div>
+                            <div id="split-cheque-details" style="display: none; margin-top: 0.35rem; padding: 0.45rem 0.65rem; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px;">
+                                <div id="split-cheque-walkin-warn" style="display: none; color: #b91c1c; font-size: 0.72rem; font-weight: 800; margin-bottom: 0.35rem;">
+                                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Registered customer required for Cheque.
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-bottom: 0.35rem;">
+                                    <input type="text" id="split-cheque-bank-input" class="split-select-input" placeholder="Bank Name *" style="width: 100%; height: 30px; font-size: 0.78rem;">
+                                    <input type="text" id="split-cheque-no-input" class="split-select-input" placeholder="Cheque No *" style="width: 100%; height: 30px; font-size: 0.78rem;">
+                                </div>
+                                <input type="date" id="split-cheque-date-input" class="split-select-input" value="<?= date('Y-m-d') ?>" style="width: 100%; height: 30px; font-size: 0.78rem;">
                             </div>
                         </div>
                     </div>
@@ -7173,21 +7236,28 @@
             if (addSplitBtn) addSplitBtn.disabled = false;
 
             // Reset split fields for fresh payment
-            ['split-cash-amount', 'split-card-amount', 'split-bank-amount', 'split-credit-amount', 'split-voucher-amount', 'split-koko-amount', 'split-cash-tendered', 'split-bank-ref-input', 'split-voucher-code-input'].forEach(id => {
+            ['split-cash-amount', 'split-card-amount', 'split-bank-amount', 'split-cheque-amount', 'split-credit-amount', 'split-voucher-amount', 'split-koko-amount', 'split-cash-tendered', 'split-bank-ref-input', 'split-cheque-bank-input', 'split-cheque-no-input', 'pay-cheque-bank-input', 'pay-cheque-no-input', 'split-voucher-code-input'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const payChqDate = document.getElementById('pay-cheque-date-input');
+            if (payChqDate) payChqDate.value = todayStr;
+            const splitChqDate = document.getElementById('split-cheque-date-input');
+            if (splitChqDate) splitChqDate.value = todayStr;
             const vRes = document.getElementById('split-voucher-res');
             if (vRes) { vRes.style.display = 'none'; vRes.innerHTML = ''; }
             const bankDet = document.getElementById('split-bank-details');
             if (bankDet) bankDet.style.display = 'none';
+            const chqDet = document.getElementById('split-cheque-details');
+            if (chqDet) chqDet.style.display = 'none';
 
             updatePaymentSummary();
             switchPaymentMethod('Cash');
             openModal('modal-payment');
         }
 
-        const paymentMethodsList = ['Cash', 'Bank', 'Credit', 'Split'];
+        const paymentMethodsList = ['Cash', 'Bank', 'Cheque', 'Credit', 'Split'];
         let activeKokoOrderId = null;
         let activeKokoPaymentUrl = null;
         let activeKokoPollTimer = null;
@@ -7231,7 +7301,7 @@
                 loadCardMachines();
                 populateCreditCustomerInfo();
 
-                const hasAnyVal = ['split-cash-amount', 'split-card-amount', 'split-bank-amount', 'split-credit-amount', 'split-voucher-amount', 'split-koko-amount']
+                const hasAnyVal = ['split-cash-amount', 'split-card-amount', 'split-bank-amount', 'split-cheque-amount', 'split-credit-amount', 'split-voucher-amount', 'split-koko-amount']
                     .some(id => (parseFloat(document.getElementById(id)?.value) || 0) > 0) || (appliedSplitVouchers && appliedSplitVouchers.length > 0);
 
                 if (!hasAnyVal) {
@@ -7260,6 +7330,7 @@
             const cashSection = document.getElementById('cash-payment-section');
             const cardSection = document.getElementById('card-payment-section');
             const bankSection = document.getElementById('bank-payment-section');
+            const chequeSection = document.getElementById('cheque-payment-section');
             const creditSection = document.getElementById('credit-payment-section');
             const voucherSection = document.getElementById('voucher-payment-section');
             const kokoSection = document.getElementById('koko-payment-section');
@@ -7292,6 +7363,7 @@
             if (cashSection) cashSection.style.display = 'none';
             if (cardSection) cardSection.style.display = 'none';
             if (bankSection) bankSection.style.display = 'none';
+            if (chequeSection) chequeSection.style.display = 'none';
             if (creditSection) creditSection.style.display = 'none';
             if (voucherSection) voucherSection.style.display = 'none';
             if (kokoSection) kokoSection.style.display = 'none';
@@ -7322,6 +7394,15 @@
                 setTimeout(() => {
                     const bankSelect = document.getElementById('pay-bank-account-select');
                     if (bankSelect) bankSelect.focus();
+                }, 80);
+            } else if (method === 'Cheque') {
+                if (chequeSection) chequeSection.style.display = 'block';
+                const isWalkinCust = !currentCustomer || currentCustomer.is_walkin == 1 || currentCustomer.id == 1;
+                const chqWarn = document.getElementById('cheque-walkin-warning');
+                if (chqWarn) chqWarn.style.display = isWalkinCust ? 'flex' : 'none';
+                setTimeout(() => {
+                    const chqBank = document.getElementById('pay-cheque-bank-input');
+                    if (chqBank && !isWalkinCust) chqBank.focus();
                 }, 80);
             } else if (method === 'Credit') {
                 if (creditSection) creditSection.style.display = 'block';
@@ -7708,7 +7789,7 @@
         }
 
         function fillSplitField(fieldId) {
-            const nonCardFields = ['split-cash-amount', 'split-bank-amount', 'split-credit-amount', 'split-voucher-amount', 'split-koko-amount'];
+            const nonCardFields = ['split-cash-amount', 'split-bank-amount', 'split-cheque-amount', 'split-credit-amount', 'split-voucher-amount', 'split-koko-amount'];
             let otherSum = 0;
             nonCardFields.forEach(f => {
                 if (f !== fieldId) {
@@ -7762,6 +7843,7 @@
         function recalculateSplitSummary() {
             const cashAmt = parseFloat(document.getElementById('split-cash-amount')?.value) || 0;
             const bankAmt = parseFloat(document.getElementById('split-bank-amount')?.value) || 0;
+            const chequeAmt = parseFloat(document.getElementById('split-cheque-amount')?.value) || 0;
             const creditAmt = parseFloat(document.getElementById('split-credit-amount')?.value) || 0;
             const voucherAmt = (typeof appliedSplitVouchers !== 'undefined' && Array.isArray(appliedSplitVouchers))
                 ? appliedSplitVouchers.reduce((sum, v) => sum + (parseFloat(v.amount) || 0), 0)
@@ -7818,7 +7900,7 @@
                 ? appliedCreditNotes.reduce((sum, cn) => sum + (parseFloat(cn.amount) || 0), 0)
                 : 0;
 
-            const totalAllocated = cashAmt + cardAmt + bankAmt + creditAmt + voucherAmt + kokoAmt + creditNotesAmt;
+            const totalAllocated = cashAmt + cardAmt + bankAmt + chequeAmt + creditAmt + voucherAmt + kokoAmt + creditNotesAmt;
             const remainingDue = Math.max(0, currentPayableTotal - totalAllocated);
 
             const totalAllocEl = document.getElementById('lbl-total-allocated');
@@ -7834,6 +7916,15 @@
             if (bankDetails) {
                 bankDetails.style.display = (bankAmt > 0) ? 'block' : 'none';
                 if (bankAmt > 0) loadBankAccounts();
+            }
+
+            // Toggle Cheque Details conditional visibility: ONLY show if split-cheque-amount > 0
+            const chequeDetails = document.getElementById('split-cheque-details');
+            if (chequeDetails) {
+                chequeDetails.style.display = (chequeAmt > 0) ? 'block' : 'none';
+                const isWalkinCust = !currentCustomer || currentCustomer.is_walkin == 1 || currentCustomer.id == 1;
+                const splitChqWarn = document.getElementById('split-cheque-walkin-warn');
+                if (splitChqWarn) splitChqWarn.style.display = (chequeAmt > 0 && isWalkinCust) ? 'block' : 'none';
             }
 
 
@@ -9556,6 +9647,10 @@
                 const bankAmt = parseFloat(document.getElementById('split-bank-amount')?.value) || 0;
                 const bankSelect = document.getElementById('split-bank-account-select');
                 const bankRef = document.getElementById('split-bank-ref-input')?.value?.trim() || '';
+                const chequeAmt = parseFloat(document.getElementById('split-cheque-amount')?.value) || 0;
+                const splitChqBank = document.getElementById('split-cheque-bank-input')?.value?.trim() || '';
+                const splitChqNo = document.getElementById('split-cheque-no-input')?.value?.trim() || '';
+                const splitChqDate = document.getElementById('split-cheque-date-input')?.value?.trim() || '';
                 const creditAmt = parseFloat(document.getElementById('split-credit-amount')?.value) || 0;
                 const voucherAmt = parseFloat(document.getElementById('split-voucher-amount')?.value) || 0;
                 const voucherCode = document.getElementById('split-voucher-code-input')?.value?.trim() || '';
@@ -9616,6 +9711,34 @@
                         bank_account_id: parseInt(bId),
                         voucher_id: null,
                         tendered: bankAmt
+                    });
+                }
+
+                if (chequeAmt > 0) {
+                    if (!currentCustomer || currentCustomer.is_walkin == 1 || currentCustomer.id == 1) {
+                        alert("Cheque payment requires a registered customer. Walk-in Customer cannot pay by cheque.");
+                        return;
+                    }
+                    if (!splitChqBank) {
+                        alert("Please enter the Bank Name for the cheque payment.");
+                        document.getElementById('split-cheque-bank-input')?.focus();
+                        return;
+                    }
+                    if (!splitChqNo) {
+                        alert("Please enter the Cheque Number for the cheque payment.");
+                        document.getElementById('split-cheque-no-input')?.focus();
+                        return;
+                    }
+                    paymentAllocations.push({
+                        payment_method: 'Cheque',
+                        amount: chequeAmt,
+                        bank_name: splitChqBank,
+                        cheque_no: splitChqNo,
+                        cheque_date: splitChqDate || new Date().toISOString().slice(0, 10),
+                        reference_no: splitChqNo,
+                        bank_account_id: null,
+                        voucher_id: null,
+                        tendered: chequeAmt
                     });
                 }
                 if (creditAmt > 0) {
@@ -9781,6 +9904,29 @@
                     const bankRef = document.getElementById('pay-bank-ref-input');
                     refNo = bankRef ? bankRef.value.trim() : '';
                     amount = remDueNow;
+                } else if (method === 'Cheque') {
+                    if (!currentCustomer || currentCustomer.is_walkin == 1 || currentCustomer.id == 1) {
+                        alert("Cheque payment requires a registered customer. Walk-in Customer cannot pay by cheque.");
+                        return;
+                    }
+                    const chqBankEl = document.getElementById('pay-cheque-bank-input');
+                    const chqNoEl = document.getElementById('pay-cheque-no-input');
+                    const chqDateEl = document.getElementById('pay-cheque-date-input');
+                    const chqBank = chqBankEl ? chqBankEl.value.trim() : '';
+                    const chqNo = chqNoEl ? chqNoEl.value.trim() : '';
+                    const chqDate = chqDateEl ? chqDateEl.value.trim() : '';
+                    if (!chqBank) {
+                        alert("Please enter the Bank Name for the cheque payment.");
+                        if (chqBankEl) chqBankEl.focus();
+                        return;
+                    }
+                    if (!chqNo) {
+                        alert("Please enter the Cheque Number for the cheque payment.");
+                        if (chqNoEl) chqNoEl.focus();
+                        return;
+                    }
+                    refNo = chqNo;
+                    amount = remDueNow;
                 } else if (method === 'Credit') {
                     if (!currentCustomer || currentCustomer.is_walkin == 1 || currentCustomer.id == 1) {
                         alert("Credit payment requires a registered customer. Walk-in Customer cannot receive credit.");
@@ -9825,7 +9971,7 @@
                 }
 
                 if (method !== 'Card' && remDueNow > 0.001) {
-                    paymentAllocations.push({
+                    const allocObj = {
                         payment_method: method,
                         amount: amount,
                         card_machine_id: null,
@@ -9833,7 +9979,13 @@
                         bank_account_id: bankAccountId ? parseInt(bankAccountId) : null,
                         voucher_id: voucherId,
                         tendered: cashTenderedVal
-                    });
+                    };
+                    if (method === 'Cheque') {
+                        allocObj.bank_name = document.getElementById('pay-cheque-bank-input')?.value?.trim() || '';
+                        allocObj.cheque_no = refNo;
+                        allocObj.cheque_date = document.getElementById('pay-cheque-date-input')?.value?.trim() || new Date().toISOString().slice(0, 10);
+                    }
+                    paymentAllocations.push(allocObj);
                 }
             }
 

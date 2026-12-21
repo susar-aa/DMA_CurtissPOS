@@ -343,6 +343,14 @@ class CustomerPayment
                     if (empty($chequeDate)) {
                         $chequeDate = date('Y-m-d');
                     }
+                    if (empty($bankAccountId)) {
+                        $defaultBank = Database::fetchOne("
+                            SELECT id FROM bank_accounts
+                            WHERE status = 'active' AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id = :branch_id)
+                            ORDER BY show_on_pos DESC, id ASC LIMIT 1
+                        ", [':branch_id' => $branchId]);
+                        $bankAccountId = $defaultBank ? (int)$defaultBank['id'] : null;
+                    }
                 }
 
                 if ($paymentMethod === 'Voucher') {
@@ -399,9 +407,9 @@ class CustomerPayment
 
             $stmtChq = $db->prepare("
                 INSERT INTO customer_cheques (
-                    cheque_no, customer_id, branch_id, bank_name, cheque_date, received_date, amount, payment_no, customer_credit_ledger_id, bank_account_id, status, created_by
+                    cheque_no, customer_id, branch_id, bank_name, cheque_date, received_date, amount, payment_no, customer_credit_ledger_id, bank_account_id, cleared_date, cleared_at, cleared_by, status, created_by
                 ) VALUES (
-                    :cheque_no, :customer_id, :branch_id, :bank_name, :cheque_date, :received_date, :amount, :payment_no, :customer_credit_ledger_id, :bank_account_id, 'in_hand', :created_by
+                    :cheque_no, :customer_id, :branch_id, :bank_name, :cheque_date, :received_date, :amount, :payment_no, :customer_credit_ledger_id, :bank_account_id, CURRENT_DATE(), NOW(), :cleared_by, 'cleared', :created_by
                 )
             ");
 
@@ -463,6 +471,7 @@ class CustomerPayment
                         ':payment_no'                => $linePmtNo,
                         ':customer_credit_ledger_id' => $cclId,
                         ':bank_account_id'           => $spBankId,
+                        ':cleared_by'                => $userId,
                         ':created_by'                => $userId
                     ]);
                     $createdChequeId = (int)$db->lastInsertId();

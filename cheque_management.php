@@ -36,8 +36,8 @@ if (!in_array($limit, $allowedLimits, true)) {
 $bankAccounts = Banking::getBankAccounts($branchId, true);
 
 if ($tab === 'received') {
-    // Default status to 'all_pending' (in_hand & deposited)
-    $statusFilter = isset($_GET['status']) && $_GET['status'] !== '' ? trim($_GET['status']) : 'all_pending';
+    // Default status to 'all' so recorded cheques (cleared immediately to bank) are visible
+    $statusFilter = isset($_GET['status']) && $_GET['status'] !== '' ? trim($_GET['status']) : 'all';
     $customerFilter = $_GET['customer_id'] ?? '';
 
     $queryParams = [

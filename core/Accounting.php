@@ -1419,7 +1419,9 @@ class Accounting
                             $targetBankCoaId = (int)$bankAcc['account_id'];
                         }
                     }
-                    $journalLines[] = ['account_id' => $targetBankCoaId, 'debit' => $pAmount, 'credit' => 0.00, 'memo' => "Bank payment"];
+                    $chqRefStr = !empty($p['reference_no']) ? " (Ref: {$p['reference_no']})" : "";
+                    $memoLabel = ($pMethod === 'cheque') ? "Cheque payment{$chqRefStr}" : "Bank payment";
+                    $journalLines[] = ['account_id' => $targetBankCoaId, 'debit' => $pAmount, 'credit' => 0.00, 'memo' => $memoLabel];
                 } elseif ($pMethod === 'voucher') {
                     $paidTotal += $pAmount;
                     $journalLines[] = ['account_id' => $voucherAccId, 'debit' => $pAmount, 'credit' => 0.00, 'memo' => "Voucher redemption"];
@@ -1523,11 +1525,14 @@ class Accounting
 
             $arAccId = self::getAccountIdByCode(self::CODE_CUSTOMER_RECEIVABLE);
 
-            // Determine payment collection account (Cash in Hand, custom COA cash, Bank Transfer, Drawer, etc.)
-            $debitAccId = self::resolvePaymentAccountId(
-                $pmt['payment_method'] ?? 'Cash in Hand',
-                !empty($pmt['bank_account_id']) ? (int)$pmt['bank_account_id'] : null
-            );
+            // Determine payment collection account (Cash in Hand, custom COA cash, Bank Transfer, Cheque -> Bank, etc.)
+            $pmtMethod = $pmt['payment_method'] ?? 'Cash in Hand';
+            $pmtBankId = !empty($pmt['bank_account_id']) ? (int)$pmt['bank_account_id'] : null;
+            if (strtolower(trim($pmtMethod)) === 'cheque') {
+                $debitAccId = self::resolvePaymentAccountId('Bank', $pmtBankId);
+            } else {
+                $debitAccId = self::resolvePaymentAccountId($pmtMethod, $pmtBankId);
+            }
 
             $refNo = $pmt['reference_no'] ?? ($pmt['receipt_number'] ?? $paymentId);
 

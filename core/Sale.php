@@ -1137,6 +1137,39 @@ class Sale
                             $bankAccountId = !empty($calc['bank_account_id']) ? (int)$calc['bank_account_id'] : null;
                         }
                     }
+                } elseif ($method === 'Cheque') {
+                    if ($isWalkin) {
+                        if ($db->inTransaction()) $db->rollBack();
+                        return ['success' => false, 'message' => 'Cheque payment requires a registered customer. Walk-in Customer cannot pay by cheque.'];
+                    }
+
+                    $chqBankName = trim($p['bank_name'] ?? '');
+                    $chqNo = trim($p['cheque_no'] ?? $refNo);
+                    $chqDate = trim($p['cheque_date'] ?? '');
+                    if ($chqDate === '') {
+                        $chqDate = date('Y-m-d');
+                    }
+
+                    if ($chqBankName === '') {
+                        if ($db->inTransaction()) $db->rollBack();
+                        return ['success' => false, 'message' => 'Bank name is required for cheque payment.'];
+                    }
+                    if ($chqNo === '') {
+                        if ($db->inTransaction()) $db->rollBack();
+                        return ['success' => false, 'message' => 'Cheque number is required for cheque payment.'];
+                    }
+
+                    $refNo = $chqNo;
+                    if (empty($bankAccountId)) {
+                        $defaultBank = Database::fetchOne("
+                            SELECT id FROM bank_accounts
+                            WHERE status = 'active' AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id = :branch_id)
+                            ORDER BY show_on_pos DESC, id ASC LIMIT 1
+                        ", [':branch_id' => $branchId]);
+                        $bankAccountId = $defaultBank ? (int)$defaultBank['id'] : null;
+                    }
+
+                    $nonCashTotal += $amount;
                 } elseif ($method === 'Bank') {
                     $bankAccountId = !empty($p['bank_account_id']) ? (int)$p['bank_account_id'] : 0;
                     if ($bankAccountId <= 0) {
@@ -1718,7 +1751,7 @@ class Sale
             }
 
             // 2. Validate Payment Allocations & Gift Vouchers
-            $validMethods = ['Cash', 'Card', 'Bank', 'Credit', 'Voucher', 'Koko', 'Credit Note'];
+            $validMethods = ['Cash', 'Card', 'Bank', 'Cheque', 'Credit', 'Voucher', 'Koko', 'Credit Note'];
             $allocatedTotal = 0.00;
             $cashAllocated = 0.00;
             $creditAllocated = 0.00;
@@ -1770,7 +1803,7 @@ class Sale
                     'card'          => 'Card',
                     'bank'          => 'Bank',
                     'bank_transfer' => 'Bank',
-                    'cheque'        => 'Bank',
+                    'cheque'        => 'Cheque',
                     'credit'        => 'Credit',
                     'on_account'    => 'Credit',
                     'voucher'       => 'Voucher',
@@ -1793,6 +1826,9 @@ class Sale
                 $amount = (float)($p['amount'] ?? 0);
                 $refNo = trim($p['reference_no'] ?? '');
                 $bankAccountId = !empty($p['bank_account_id']) ? (int)$p['bank_account_id'] : null;
+                $chqBankName = null;
+                $chqNo = null;
+                $chqDate = null;
 
                 if ($amount <= 0) {
                     if ($db->inTransaction()) $db->rollBack();
@@ -1890,6 +1926,39 @@ class Sale
                     $kokoBankAccountId = (int)Settings::get('koko_bank_account_id', '0');
                     if ($kokoBankAccountId > 0) {
                         $bankAccountId = $kokoBankAccountId;
+                    }
+
+                    $nonCashTotal += $amount;
+                } elseif ($method === 'Cheque') {
+                    if ($isWalkin) {
+                        if ($db->inTransaction()) $db->rollBack();
+                        return ['success' => false, 'message' => 'Cheque payment requires a registered customer. Walk-in Customer cannot pay by cheque.'];
+                    }
+
+                    $chqBankName = trim($p['bank_name'] ?? '');
+                    $chqNo = trim($p['cheque_no'] ?? $refNo);
+                    $chqDate = trim($p['cheque_date'] ?? '');
+                    if ($chqDate === '') {
+                        $chqDate = date('Y-m-d');
+                    }
+
+                    if ($chqBankName === '') {
+                        if ($db->inTransaction()) $db->rollBack();
+                        return ['success' => false, 'message' => 'Bank name is required for cheque payment.'];
+                    }
+                    if ($chqNo === '') {
+                        if ($db->inTransaction()) $db->rollBack();
+                        return ['success' => false, 'message' => 'Cheque number is required for cheque payment.'];
+                    }
+
+                    $refNo = $chqNo;
+                    if (empty($bankAccountId)) {
+                        $defaultBank = Database::fetchOne("
+                            SELECT id FROM bank_accounts
+                            WHERE status = 'active' AND deleted_at IS NULL AND (branch_id IS NULL OR branch_id = :branch_id)
+                            ORDER BY show_on_pos DESC, id ASC LIMIT 1
+                        ", [':branch_id' => $branchId]);
+                        $bankAccountId = $defaultBank ? (int)$defaultBank['id'] : null;
                     }
 
                     $nonCashTotal += $amount;
@@ -2008,7 +2077,10 @@ class Sale
                     'koko_net_amount'      => ($method === 'Koko' && isset($kokoNetAmt)) ? $kokoNetAmt : 0.00,
                     'voucher_id'           => $voucherId,
                     'credit_note_id'       => $creditNoteId,
-                    'processor_id'         => !empty($p['processor_id']) ? (int)$p['processor_id'] : null
+                    'processor_id'         => !empty($p['processor_id']) ? (int)$p['processor_id'] : null,
+                    'bank_name'            => $chqBankName ?? null,
+                    'cheque_no'            => $chqNo ?? null,
+                    'cheque_date'          => $chqDate ?? null
                 ];
             }
 
@@ -2244,6 +2316,32 @@ class Sale
 
                 $payStmt->execute($data);
                 $insertedPaymentId = (int)$db->lastInsertId();
+
+                // Record Customer Cheque directly as cleared (hits bank immediately)
+                if ($pp['payment_method'] === 'Cheque') {
+                    $db->prepare("
+                        INSERT INTO customer_cheques (
+                            cheque_no, customer_id, branch_id, bank_name, cheque_date, received_date,
+                            amount, payment_no, bank_account_id, cleared_date, cleared_at, cleared_by,
+                            status, created_by
+                        ) VALUES (
+                            :cheque_no, :customer_id, :branch_id, :bank_name, :cheque_date, CURRENT_DATE(),
+                            :amount, :payment_no, :bank_account_id, CURRENT_DATE(), NOW(), :cleared_by,
+                            'cleared', :created_by
+                        )
+                    ")->execute([
+                        ':cheque_no'       => $pp['cheque_no'],
+                        ':customer_id'     => $customerId,
+                        ':branch_id'       => $branchId,
+                        ':bank_name'       => $pp['bank_name'],
+                        ':cheque_date'     => $pp['cheque_date'],
+                        ':amount'          => $pp['amount'],
+                        ':payment_no'      => $paymentNo,
+                        ':bank_account_id' => $pp['bank_account_id'],
+                        ':cleared_by'      => $userId,
+                        ':created_by'      => $userId
+                    ]);
+                }
 
                 // If Credit Note payment, atomically execute credit note redemption
                 if ($pp['payment_method'] === 'Credit Note' && !empty($pp['credit_note_id'])) {

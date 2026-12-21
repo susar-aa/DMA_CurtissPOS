@@ -706,37 +706,7 @@ $view = $view ?? 'active';
                                                     Restore
                                                 </button>
                                             <?php else: ?>
-                                                <?php if ($c['status'] === 'in_hand'): ?>
-                                                    <button type="button" onclick='event.stopPropagation(); openDepositCustomerModal(<?= json_encode($c) ?>)' class="inv-btn inv-btn-sm inv-btn-info" title="Deposit to Bank Account">
-                                                        Deposit
-                                                    </button>
-                                                    <button type="button" onclick='event.stopPropagation(); openClearCustomerModal(<?= json_encode($c) ?>)' class="inv-btn inv-btn-sm inv-btn-success" title="Clear Cheque">
-                                                        Clear
-                                                    </button>
-                                                    <button type="button" onclick='event.stopPropagation(); openReturnCustomerModal(<?= json_encode($c) ?>)' class="inv-btn inv-btn-sm inv-btn-danger" title="Mark as Returned">
-                                                        Return
-                                                    </button>
-                                                    <button type="button" onclick='event.stopPropagation(); openCancelCustomerModal(<?= json_encode($c) ?>)' class="inv-btn inv-btn-sm inv-btn-ghost" style="color: #64748b;" title="Cancel Cheque">
-                                                        Cancel
-                                                    </button>
-                                                    <button type="button" onclick="event.stopPropagation(); deleteCustomerCheque(<?= $c['id'] ?>)" class="inv-btn inv-btn-sm" style="padding: 0 8px; color: #dc2626; background: #fef2f2; border-color: #fca5a5;" title="Move to Trash">
-                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                                    </button>
-                                                <?php elseif ($c['status'] === 'deposited'): ?>
-                                                    <button type="button" onclick='event.stopPropagation(); openClearCustomerModal(<?= json_encode($c) ?>)' class="inv-btn inv-btn-sm inv-btn-success" title="Clear Cheque">
-                                                        Clear
-                                                    </button>
-                                                    <button type="button" onclick='event.stopPropagation(); openReturnCustomerModal(<?= json_encode($c) ?>)' class="inv-btn inv-btn-sm inv-btn-danger" title="Mark as Returned">
-                                                        Return
-                                                    </button>
-                                                    <button type="button" onclick="event.stopPropagation(); deleteCustomerCheque(<?= $c['id'] ?>)" class="inv-btn inv-btn-sm" style="padding: 0 8px; color: #dc2626; background: #fef2f2; border-color: #fca5a5;" title="Move to Trash">
-                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                                    </button>
-                                                <?php elseif ($c['status'] === 'cleared'): ?>
-                                                    <button type="button" onclick='event.stopPropagation(); openReturnCustomerModal(<?= json_encode($c) ?>)' class="inv-btn inv-btn-sm inv-btn-danger" title="Mark as Returned (Bounce after Clearing)">
-                                                        Return
-                                                    </button>
-                                                <?php endif; ?>
+                                                <span style="font-size: 0.75rem; color: #64748b; font-weight: 600;">View Only</span>
                                             <?php endif; ?>
                                         </div>
                                     </td>
