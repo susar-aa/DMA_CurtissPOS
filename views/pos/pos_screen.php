@@ -7242,6 +7242,7 @@
 
         let currentVerifiedVoucher = null;
         let appliedSplitVouchers = [];
+        let appliedCreditNotes = [];
 
         function openPaymentModal(totalAmount) {
             paymentAllocations = [];
