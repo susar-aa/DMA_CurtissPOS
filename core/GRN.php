@@ -135,7 +135,7 @@ class GRN
             if (!$grn) return null;
 
             $items = Database::fetchAll("
-                SELECT gi.*, p.name AS product_name, p.sku, p.barcode, p.has_expiry
+                SELECT gi.*, p.name AS product_name, p.sku, p.barcode
                 FROM grn_items gi
                 JOIN products p ON gi.product_id = p.id
                 WHERE gi.grn_id = :grn_id
@@ -217,7 +217,6 @@ class GRN
                 $qty = (float)($item['quantity'] ?? 0);
                 $unitCost = (float)($item['unit_cost'] ?? 0);
                 $sellingPrice = (float)($item['selling_price'] ?? 0);
-                $expiryDate = !empty($item['expiry_date']) ? trim($item['expiry_date']) : null;
                 $batchNumber = !empty($item['batch_number']) ? trim($item['batch_number']) : null;
 
                 if ($productId <= 0 || $qty <= 0 || $unitCost < 0) {
@@ -231,11 +230,6 @@ class GRN
                     throw new Exception("Product '$prodName' is inactive. Cannot receive inactive product.");
                 }
 
-                if (!empty($prod['has_expiry']) && empty($expiryDate)) {
-                    $prodName = $prod['name'] ?? "#$productId";
-                    throw new Exception("Expiry Date is required for expiry-tracked product '$prodName'.");
-                }
-
                 // Over-receipt permitted: allows receiving quantities larger than PO ordered quantity
 
                 $lineTotal = $qty * $unitCost;
@@ -247,7 +241,6 @@ class GRN
                     'unit_cost'     => $unitCost,
                     'selling_price' => $sellingPrice,
                     'line_total'    => $lineTotal,
-                    'expiry_date'   => $expiryDate,
                     'batch_number'  => $batchNumber
                 ];
             }
@@ -284,8 +277,8 @@ class GRN
             $grnId = (int)$db->lastInsertId();
 
             $stmtItem = $db->prepare("
-                INSERT INTO grn_items (grn_id, product_id, quantity, unit_cost, selling_price, line_total, expiry_date, batch_number)
-                VALUES (:grn_id, :product_id, :quantity, :unit_cost, :selling_price, :line_total, :expiry_date, :batch_number)
+                INSERT INTO grn_items (grn_id, product_id, quantity, unit_cost, selling_price, line_total, batch_number)
+                VALUES (:grn_id, :product_id, :quantity, :unit_cost, :selling_price, :line_total, :batch_number)
             ");
 
             foreach ($parsedItems as $pi) {
@@ -296,7 +289,6 @@ class GRN
                     ':unit_cost'     => $pi['unit_cost'],
                     ':selling_price' => $pi['selling_price'],
                     ':line_total'    => $pi['line_total'],
-                    ':expiry_date'   => $pi['expiry_date'],
                     ':batch_number'  => $pi['batch_number']
                 ]);
             }
@@ -363,7 +355,6 @@ class GRN
                 $qty = (float)($item['quantity'] ?? 0);
                 $unitCost = (float)($item['unit_cost'] ?? 0);
                 $sellingPrice = (float)($item['selling_price'] ?? 0);
-                $expiryDate = !empty($item['expiry_date']) ? trim($item['expiry_date']) : null;
                 $batchNumber = !empty($item['batch_number']) ? trim($item['batch_number']) : null;
 
                 if ($productId <= 0 || $qty <= 0 || $unitCost < 0) {
@@ -376,11 +367,6 @@ class GRN
                     throw new Exception("Product '$prodName' is inactive.");
                 }
 
-                if (!empty($prod['has_expiry']) && empty($expiryDate)) {
-                    $prodName = $prod['name'] ?? "#$productId";
-                    throw new Exception("Expiry Date is required for expiry-tracked product '$prodName'.");
-                }
-
                 $lineTotal = $qty * $unitCost;
                 $actualGrnTotal += $lineTotal;
 
@@ -390,7 +376,6 @@ class GRN
                     'unit_cost'     => $unitCost,
                     'selling_price' => $sellingPrice,
                     'line_total'    => $lineTotal,
-                    'expiry_date'   => $expiryDate,
                     'batch_number'  => $batchNumber
                 ];
             }
@@ -431,8 +416,8 @@ class GRN
             $db->prepare("DELETE FROM grn_items WHERE grn_id = :grn_id")->execute([':grn_id' => $id]);
 
             $stmtItem = $db->prepare("
-                INSERT INTO grn_items (grn_id, product_id, quantity, unit_cost, selling_price, line_total, expiry_date, batch_number)
-                VALUES (:grn_id, :product_id, :quantity, :unit_cost, :selling_price, :line_total, :expiry_date, :batch_number)
+                INSERT INTO grn_items (grn_id, product_id, quantity, unit_cost, selling_price, line_total, batch_number)
+                VALUES (:grn_id, :product_id, :quantity, :unit_cost, :selling_price, :line_total, :batch_number)
             ");
 
             foreach ($parsedItems as $pi) {
@@ -443,7 +428,6 @@ class GRN
                     ':unit_cost'     => $pi['unit_cost'],
                     ':selling_price' => $pi['selling_price'],
                     ':line_total'    => $pi['line_total'],
-                    ':expiry_date'   => $pi['expiry_date'],
                     ':batch_number'  => $pi['batch_number']
                 ]);
             }
@@ -525,7 +509,6 @@ class GRN
                 $qty = (float)$item['quantity'];
                 $cost = (float)$item['unit_cost'];
                 $sellingPrice = (float)$item['selling_price'];
-                $expiryDate = !empty($item['expiry_date']) ? $item['expiry_date'] : null;
                 $batchNumber = !empty($item['batch_number']) ? $item['batch_number'] : null;
 
                 $lotNumber = 'LOT-GRN' . $id . '-' . $productId . '-' . rand(100, 999);
@@ -542,7 +525,7 @@ class GRN
                     "GRN Purchase (Invoice: " . $grn['supplier_invoice_no'] . ")" . ($batchNumber ? " (Batch: {$batchNumber})" : ''),
                     $userId,
                     'purchase_grn',
-                    $expiryDate,
+                    null,
                     $batchNumber,
                     'grn',
                     $id

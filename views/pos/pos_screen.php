@@ -2751,13 +2751,6 @@
                         <span class="pos-side-label">Credit<small>Collect</small></span>
                     </button>
 
-                    <button type="button" class="pos-side-btn btn-side-giftcard" id="btn-issue-giftcard" onclick="openPosGiftCardModal()" title="Issue Gift Card">
-                        <div class="pos-side-icon-box">
-                            <i class="fa-solid fa-gift"></i>
-                        </div>
-                        <span class="pos-side-label">Gift Card<small>Issue</small></span>
-                    </button>
-
                     <button type="button" class="pos-side-btn btn-side-hold" id="btn-hold-sale" title="Park current invoice line items (F6)">
                         <div class="pos-side-icon-box">
                             <i class="fa-solid fa-pause"></i>
@@ -2900,28 +2893,7 @@
                     </div>
                 </div>
 
-                <!-- 4. Sales Rep Selection Card (Cherry Red Luxury) -->
-                <div class="salesrep-card-cherry" id="card-sales-rep-selection" onclick="openSalesRepModal()" title="Click or press F3 to select Sales Rep">
-                    <div class="card-header-clean">
-                        <span class="card-tag" style="color: #fca5a5;"><i class="fa-solid fa-id-badge"></i> Sales Rep / Sold By</span>
-                        <button type="button" class="btn-clean-action btn-clean-cherry" id="btn-change-sales-rep" onclick="event.stopPropagation(); openSalesRepModal();" title="Change Sales Rep (F3)">
-                            <i class="fa-solid fa-user-tag"></i> Select (F3)
-                        </button>
-                    </div>
-                    <div class="card-body-clean">
-                        <div class="card-avatar-box avatar-cherry">
-                            <i class="fa-solid fa-id-badge"></i>
-                        </div>
-                        <div style="flex: 1; min-width: 0;">
-                            <div id="rep-disp-name" style="font-weight: 800; font-size: 1.02rem; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Direct Cashier / None</div>
-                            <div id="rep-disp-code" style="font-size: 0.78rem; color: #fda4af; font-family: monospace;">No Sales Rep Attributed</div>
-                        </div>
-                        <button type="button" id="btn-clear-sales-rep" onclick="event.stopPropagation(); clearSalesRep();" style="display:none; background:none; border:none; color:#f87171; font-size:1.1rem; cursor:pointer;" title="Clear Sales Rep"><i class="fa-solid fa-xmark"></i></button>
-                        <i class="fa-solid fa-chevron-right card-chevron-clean"></i>
-                    </div>
-                </div>
-
-                <!-- 5. POS Action Button Area -->
+                <!-- 4. POS Action Button Area -->
                 <div class="checkout-action-area">
                     <button type="button" class="btn-pos-pay-hero" id="btn-proceed-pay" title="Proceed to payment view (Enter / F10)">
                         <div class="pay-hero-left">
@@ -2946,7 +2918,6 @@
             <span><span class="sc-tag">Ctrl+S</span> Search</span>
             <span><span class="sc-tag">Ctrl+D</span> Bill Discount</span>
             <span><span class="sc-tag">Tab / +/-</span> Qty Adjust</span>
-            <span><span class="sc-tag">F3</span> Sales Rep</span>
             <span><span class="sc-tag">F4</span> Customer</span>
             <span><span class="sc-tag">F6</span> Hold</span>
             <span><span class="sc-tag">F7</span> Held List</span>
@@ -3385,84 +3356,6 @@
         </div>
     </div>
 
-    <!-- Issue Gift Card Popup Modal -->
-    <div class="pos-modal" id="modal-pos-giftcard" style="z-index: 100060;">
-        <div class="pos-modal-content" style="max-width: 500px; padding: 0; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.25); border: 1px solid rgba(226, 232, 240, 0.95);">
-            <div style="background: #0f172a; padding: 1.15rem 1.4rem; color: #ffffff; display: flex; align-items: center; justify-content: space-between;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(147, 51, 234, 0.25); display: flex; align-items: center; justify-content: center; font-size: 1.05rem; color: #c084fc;">
-                        <i class="fa-solid fa-gift"></i>
-                    </div>
-                    <div>
-                        <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8;">POS Quick Issue</div>
-                        <div style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; font-weight: 800; color: #ffffff;">Issue Gift Card</div>
-                    </div>
-                </div>
-                <button type="button" onclick="closePosGiftCardModal()" style="background: rgba(255, 255, 255, 0.12); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: background 0.15s;">&times;</button>
-            </div>
-
-            <form id="form-pos-giftcard" onsubmit="event.preventDefault(); handleAddGiftCardToCart();" style="padding: 1.35rem 1.4rem; background: #ffffff;">
-                <div style="display: flex; flex-direction: column; gap: 1.1rem;">
-                    <!-- Gift Card Code Field with Live Duplicate Check and Generate Button -->
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                            <label style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">
-                                Gift Card Code <span style="color: #dc2626;">*</span>
-                            </label>
-                            <span id="pos-gc-code-status" style="font-size: 0.72rem; font-weight: 700;"></span>
-                        </div>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="text" id="pos_gc_code" class="search-input" placeholder="Scan or enter gift card barcode" required autocomplete="off" oninput="validateGiftCardCodeLive(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('pos_gc_amount').focus();document.getElementById('pos_gc_amount').select();}" style="flex: 1; height: 44px; border-radius: 12px; font-size: 0.95rem; font-weight: 700; padding: 0 14px; border: 1.5px solid #cbd5e1; font-family: monospace; letter-spacing: 0.5px;">
-                            <button type="button" onclick="generateRandomGiftCardCode()" class="btn-quick-cash" style="background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #0f172a; height: 44px; padding: 0 14px; border-radius: 12px; font-weight: 800; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-arrows-rotate"></i> Generate
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Voucher Value / Amount -->
-                    <div>
-                        <label style="display: block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 0.35rem;">
-                            Card Value / Amount (LKR) <span style="color: #dc2626;">*</span>
-                        </label>
-                        <input type="number" id="pos_gc_amount" class="search-input" placeholder="Enter amount (e.g. 1000)" required min="50" step="50" onkeydown="if(event.key==='Enter'){event.preventDefault();handleAddGiftCardToCart();}" style="width: 100%; height: 44px; border-radius: 12px; font-size: 1.1rem; font-weight: 800; padding: 0 14px; border: 1.5px solid #cbd5e1; font-family: 'Outfit', sans-serif;">
-                        <!-- Quick Amount Selectors -->
-                        <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
-                            <button type="button" onclick="setPosGcAmount(500)" style="flex: 1; min-width: 60px; height: 30px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.75rem; font-weight: 800; color: #334155; cursor: pointer;">500</button>
-                            <button type="button" onclick="setPosGcAmount(1000)" style="flex: 1; min-width: 60px; height: 30px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.75rem; font-weight: 800; color: #334155; cursor: pointer;">1,000</button>
-                            <button type="button" onclick="setPosGcAmount(2000)" style="flex: 1; min-width: 60px; height: 30px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.75rem; font-weight: 800; color: #334155; cursor: pointer;">2,000</button>
-                            <button type="button" onclick="setPosGcAmount(5000)" style="flex: 1; min-width: 60px; height: 30px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.75rem; font-weight: 800; color: #334155; cursor: pointer;">5,000</button>
-                            <button type="button" onclick="setPosGcAmount(10000)" style="flex: 1; min-width: 60px; height: 30px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.75rem; font-weight: 800; color: #334155; cursor: pointer;">10,000</button>
-                        </div>
-                    </div>
-
-                    <!-- Read-Only Expiry Date (1 Year From Today) -->
-                    <div>
-                        <label style="display: block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 0.35rem;">
-                            Expiry Date (1 Year Validity - Read-Only)
-                        </label>
-                        <input type="text" id="pos_gc_expiry" readonly value="<?= date('Y-m-d', strtotime('+1 year')) ?>" class="search-input" style="width: 100%; height: 44px; border-radius: 12px; font-size: 0.92rem; font-weight: 700; padding: 0 14px; border: 1.5px solid #e2e8f0; background: #f8fafc; color: #64748b; cursor: not-allowed;">
-                    </div>
-                </div>
-
-                <div id="pos-gc-error" style="display: none; margin-top: 0.85rem; padding: 0.65rem 0.85rem; background: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; border-radius: 10px; font-size: 0.82rem; font-weight: 600;"></div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.75rem; margin-top: 1.35rem;">
-                    <button type="button" onclick="closePosGiftCardModal()" class="btn-loyalty-choice btn-loyalty-cancel" style="height: 46px; border-radius: 12px; font-weight: 700; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #475569; cursor: pointer;">
-                        <i class="fa-solid fa-xmark"></i> Cancel (Esc)
-                    </button>
-                    <button type="submit" id="btn-add-gc-to-invoice" class="btn-loyalty-choice btn-loyalty-apply" style="height: 46px; border-radius: 12px; font-weight: 800; background: #7c3aed; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: none; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);">
-                        <i class="fa-solid fa-cart-plus"></i> Add to Invoice (Enter)
-                    </button>
-                </div>
-
-                <div style="display: flex; justify-content: center; gap: 12px; margin-top: 0.85rem; font-size: 0.72rem; color: #94a3b8; font-weight: 600;">
-                    <span><kbd style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 1px 5px; color: #475569;">Enter</kbd> Next Field / Add</span>
-                    <span><kbd style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; padding: 1px 5px; color: #475569;">Esc</kbd> Cancel</span>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Loyalty Customer Detected Prompt Modal -->
     <div class="pos-modal" id="modal-loyalty-prompt" style="z-index: 100050;">
         <div class="pos-modal-content" style="max-width: 480px; padding: 0; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.22); border: 1px solid rgba(226, 232, 240, 0.95);">
@@ -3668,10 +3561,6 @@
                             <i class="fa-solid fa-money-bill-wave"></i>
                             <span>Cash</span>
                         </button>
-                        <button type="button" class="payment-method-btn" data-method="Card" onclick="switchPaymentMethod('Card')">
-                            <i class="fa-solid fa-credit-card"></i>
-                            <span>Card</span>
-                        </button>
                         <button type="button" class="payment-method-btn" data-method="Bank" onclick="switchPaymentMethod('Bank')">
                             <i class="fa-solid fa-building-columns"></i>
                             <span>Bank</span>
@@ -3679,11 +3568,6 @@
                         <button type="button" class="payment-method-btn" data-method="Credit" onclick="switchPaymentMethod('Credit')">
                             <i class="fa-solid fa-handshake-angle"></i>
                             <span>Credit</span>
-                        </button>
-                        <button type="button" class="payment-method-btn" data-method="Koko" onclick="switchPaymentMethod('Koko')">
-                            <i class="fa-solid fa-qrcode"></i>
-                            <span>Koko</span>
-                            <span class="pm-badge-pill">BNPL</span>
                         </button>
                         <button type="button" class="payment-method-btn" data-method="Split" onclick="switchPaymentMethod('Split')">
                             <i class="fa-solid fa-layer-group"></i>
@@ -3693,7 +3577,7 @@
                     </div>
                 </div>
 
-                <!-- Single Payment Method Container (Cash / Card / Bank / Credit / Koko) -->
+                <!-- Single Payment Method Container (Cash / Bank / Credit) -->
                 <div id="single-payment-method-container">
                     <div class="single-method-content-wrap">
                         <!-- Centered Amount Input Box -->
@@ -3739,91 +3623,6 @@
                             <div class="balance-banner" style="margin-top: 0; padding: 0.65rem 1rem;">
                                 <div class="balance-banner-label" style="font-size: 0.74rem;">Cash Balance to Return</div>
                                 <div class="balance-banner-amount" id="pay-change-amount" style="font-size: 1.6rem; color: #15803d;">LKR 0.00</div>
-                            </div>
-                        </div>
-
-                        <!-- Card Specific Method Details with Card Machine Management -->
-                        <div id="card-payment-section" style="display: none;">
-                            <div class="pay-amount-box" style="margin-bottom: 0.5rem;">
-                                <!-- Top Header Bar with Mode Toggle -->
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
-                                    <label style="font-weight: 800; font-size: 0.82rem; color: #475569; margin: 0;">
-                                        <i class="fa-solid fa-credit-card me-1" style="color: #0284c7;"></i>
-                                        <span id="card-mode-header-label">Select Card Payment Terminal / Machine</span> <span style="color: #dc2626;">*</span>
-                                    </label>
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span id="badge-card-fee-rate" style="font-size: 0.72rem; color: #0284c7; font-weight: 800; background: #e0f2fe; padding: 2px 8px; border-radius: 999px;">Rate: 0.00%</span>
-                                        <button type="button" id="btn-toggle-multi-card-tab" onclick="toggleCardTabMultiMode()" style="background: #eff6ff; color: #1d4ed8; border: 1.5px solid #bfdbfe; border-radius: 999px; padding: 2px 10px; font-size: 0.73rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.15s;">
-                                            <i class="fa-solid fa-layer-group"></i> <span id="btn-toggle-multi-card-tab-lbl">Split Across Multiple Machines</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- SINGLE CARD MACHINE VIEW (Default Fast-Path) -->
-                                <div id="card-single-machine-view">
-                                    <select id="pay-card-machine-select" class="split-select-input" onchange="onCardMachineSelected()" style="width: 100%; height: 38px; font-weight: 700; cursor: pointer; font-size: 0.84rem; margin-bottom: 0.45rem;">
-                                        <option value="">-- Choose Active Card Terminal --</option>
-                                    </select>
-
-                                    <!-- Real-Time Bank Fee Breakdown Box -->
-                                    <div id="card-fee-breakdown-box" style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 0.75rem 0.95rem; margin-top: 0.35rem;">
-                                        <div style="font-size: 0.72rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                                            <span>Terminal Settlement Breakdown</span>
-                                            <span id="lbl-card-machine-bank" style="color: #0f172a; font-weight: 800;">-</span>
-                                        </div>
-                                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; border-top: 1px dashed #cbd5e1; padding-top: 6px;">
-                                            <div>
-                                                <div style="font-size: 0.68rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Gross Amount</div>
-                                                <div id="card-breakdown-gross" style="font-size: 0.95rem; font-weight: 900; color: #0f172a; font-family: 'Outfit', sans-serif;">LKR 0.00</div>
-                                            </div>
-                                            <div>
-                                                <div style="font-size: 0.68rem; color: #dc2626; font-weight: 700; text-transform: uppercase;">Bank Fee (<span id="card-breakdown-rate">0%</span>)</div>
-                                                <div id="card-breakdown-fee" style="font-size: 0.95rem; font-weight: 900; color: #dc2626; font-family: 'Outfit', sans-serif;">- LKR 0.00</div>
-                                            </div>
-                                            <div>
-                                                <div style="font-size: 0.68rem; color: #16a34a; font-weight: 700; text-transform: uppercase;">Net Bank Deposit</div>
-                                                <div id="card-breakdown-net" style="font-size: 0.95rem; font-weight: 900; color: #16a34a; font-family: 'Outfit', sans-serif;">LKR 0.00</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- MULTI CARD MACHINE VIEW (When Cashier Splits Payment across Machines) -->
-                                <div id="card-multi-machines-view" style="display: none;">
-                                    <div id="card-tab-multi-rows-container">
-                                        <!-- Dynamic Card Machine Rows inserted here -->
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem; margin-bottom: 0.45rem;">
-                                        <button type="button" id="btn-add-card-tab-multi-row" class="btn-fill-exact" onclick="addCardTabMultiRow()" style="background: #eff6ff; color: #1d4ed8; border: 1.5px solid #bfdbfe; border-radius: 999px; padding: 3px 12px; font-size: 0.75rem; font-weight: 800; cursor: pointer;">
-                                            <i class="fa-solid fa-plus me-1"></i> Add Another Card Machine
-                                        </button>
-                                        <span id="card-tab-multi-alloc-status" style="font-size: 0.75rem; font-weight: 800; color: #15803d;">
-                                            Remaining: LKR 0.00
-                                        </span>
-                                    </div>
-
-                                    <!-- Real-Time Aggregate Multi-Card Breakdown Box -->
-                                    <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 0.65rem 0.95rem;">
-                                        <div style="font-size: 0.72rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                                            <span>Multi-Terminal Total Settlement</span>
-                                            <span id="card-tab-multi-count-lbl" style="color: #0f172a; font-weight: 800;">2 Machines</span>
-                                        </div>
-                                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; border-top: 1px dashed #cbd5e1; padding-top: 6px;">
-                                            <div>
-                                                <div style="font-size: 0.68rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Gross</div>
-                                                <div id="card-tab-multi-gross" style="font-size: 0.95rem; font-weight: 900; color: #0f172a; font-family: 'Outfit', sans-serif;">LKR 0.00</div>
-                                            </div>
-                                            <div>
-                                                <div style="font-size: 0.68rem; color: #dc2626; font-weight: 700; text-transform: uppercase;">Total Bank Fees</div>
-                                                <div id="card-tab-multi-fee" style="font-size: 0.95rem; font-weight: 900; color: #dc2626; font-family: 'Outfit', sans-serif;">- LKR 0.00</div>
-                                            </div>
-                                            <div>
-                                                <div style="font-size: 0.68rem; color: #16a34a; font-weight: 700; text-transform: uppercase;">Net Bank Deposit</div>
-                                                <div id="card-tab-multi-net" style="font-size: 0.95rem; font-weight: 900; color: #16a34a; font-family: 'Outfit', sans-serif;">LKR 0.00</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
                         </div>
 
@@ -3888,111 +3687,6 @@
                         </div>
 
                     </div>
-
-                    <!-- KOKO BNPL Payment Section (Full Width inside Modal Body) -->
-                    <div id="koko-payment-section" style="border: 1.5px solid #bae6fd; border-radius: 16px; padding: 0.95rem 1.2rem; margin-top: 0.5rem; background: #f0f9ff; display: none;">
-                        <div style="display: grid; grid-template-columns: 1fr 240px; gap: 1.25rem; align-items: start;">
-                            <!-- Left: Channel Controls & Status -->
-                            <div>
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.55rem; padding-bottom: 0.45rem; border-bottom: 1.5px solid #bae6fd;">
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="background: #0284c7; color: #ffffff; font-size: 0.74rem; font-weight: 900; padding: 3px 8px; border-radius: 6px;">KOKO BNPL</span>
-                                        <span style="font-size: 0.92rem; font-weight: 800; color: #0c4a6e;">Buy Now Pay in 3</span>
-                                    </div>
-                                    <div style="text-align: right;">
-                                        <span style="font-size: 0.7rem; font-weight: 700; color: #0369a1; text-transform: uppercase; margin-right: 4px;">Installments:</span>
-                                        <span id="koko-installment-amount" style="font-size: 1.05rem; font-weight: 900; color: #0284c7; font-family: 'Outfit', sans-serif;">3 x LKR 0.00</span>
-                                        <div id="koko-fee-calc-note" style="font-size: 0.72rem; font-weight: 700; color: #64748b; margin-top: 2px;"></div>
-                                    </div>
-                                </div>
-
-                                <!-- Channel Tabs -->
-                                <div style="display: flex; gap: 8px; margin-bottom: 0.65rem; background: #e0f2fe; padding: 3px; border-radius: 9px;">
-                                    <button type="button" class="koko-tab-btn active" id="tab-koko-qr" onclick="switchKokoTab('qr')" style="flex: 1; padding: 6px 10px; border-radius: 7px; border: none; font-size: 0.78rem; font-weight: 800; cursor: pointer; background: #0284c7; color: #ffffff; transition: all .15s;">
-                                        <i class="fa-solid fa-qrcode me-1"></i> Scan QR
-                                    </button>
-                                    <button type="button" class="koko-tab-btn" id="tab-koko-link" onclick="switchKokoTab('link')" style="flex: 1; padding: 6px 10px; border-radius: 7px; border: none; font-size: 0.78rem; font-weight: 800; cursor: pointer; background: transparent; color: #0369a1; transition: all .15s;">
-                                        <i class="fa-solid fa-link me-1"></i> Link
-                                    </button>
-                                    <button type="button" class="koko-tab-btn" id="tab-koko-sms" onclick="switchKokoTab('sms')" style="flex: 1; padding: 6px 10px; border-radius: 7px; border: none; font-size: 0.78rem; font-weight: 800; cursor: pointer; background: transparent; color: #0369a1; transition: all .15s;">
-                                        <i class="fa-solid fa-mobile-screen-button me-1"></i> SMS
-                                    </button>
-                                </div>
-
-                                <div id="koko-view-qr" style="padding: 0.25rem 0;">
-                                    <div style="background: #ffffff; border: 1.5px solid #bae6fd; border-radius: 12px; padding: 0.75rem 0.95rem;">
-                                        <div style="font-size: 0.88rem; font-weight: 800; color: #0c4a6e; margin-bottom: 3px;">
-                                            <i class="fa-solid fa-mobile-screen-button me-1" style="color: #0284c7;"></i> Scan Dynamic QR with Koko App
-                                        </div>
-                                        <div style="font-size: 0.78rem; color: #475569; line-height: 1.4;">
-                                            Customer opens their <strong>Koko App</strong>, taps the QR Scanner, and scans the QR code shown on the right.
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div id="koko-view-link" style="display: none; padding: 0.25rem 0;">
-                                    <div style="display: flex; gap: 6px; margin-bottom: 0.4rem;">
-                                        <input type="text" id="koko-link-input" readonly class="split-select-input" style="font-size: 0.8rem; padding: 0.4rem 0.65rem; background: #ffffff; font-family: monospace; flex: 1; height: 38px;" value="Generating...">
-                                        <button type="button" class="btn-quick-cash" onclick="copyKokoLink()" style="height: 38px; padding: 0 1rem; background: #0f172a; color: #fff; font-size: 0.78rem;">
-                                            <i class="fa-solid fa-copy me-1"></i> Copy
-                                        </button>
-                                    </div>
-                                    <div style="text-align: right;">
-                                        <a id="koko-link-open" href="#" target="_blank" style="font-size: 0.78rem; font-weight: 800; color: #0284c7; text-decoration: none;">
-                                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Checkout in New Tab
-                                        </a>
-                                    </div>
-                                </div>
-
-                                <div id="koko-view-sms" style="display: none; padding: 0.25rem 0;">
-                                    <div style="display: flex; gap: 6px; margin-bottom: 0.4rem;">
-                                        <input type="tel" id="koko-phone-input" class="split-select-input" placeholder="07XXXXXXXX or +947XXXXXXXX" style="font-size: 0.88rem; font-weight: 700; padding: 0.4rem 0.65rem; flex: 1; height: 38px; background: #ffffff;">
-                                        <button type="button" id="btn-koko-send-sms" class="btn-quick-cash" onclick="sendKokoSms()" style="height: 38px; padding: 0 1rem; background: #0284c7; color: #fff; font-size: 0.78rem;">
-                                            <i class="fa-solid fa-paper-plane me-1"></i> Send SMS
-                                        </button>
-                                    </div>
-                                    <div style="display: flex; gap: 6px; margin-bottom: 0.4rem;">
-                                        <a id="btn-koko-open-wa" href="#" target="_blank" class="btn-quick-cash" onclick="openKokoWhatsApp(event)" style="flex: 1; height: 34px; line-height: 34px; text-align: center; background: #16a34a; color: #fff; text-decoration: none; font-size: 0.76rem; font-weight: 800; border-radius: 8px;">
-                                            <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
-                                        </a>
-                                        <a id="btn-koko-open-device-sms" href="#" class="btn-quick-cash" onclick="openKokoDeviceSms(event)" style="flex: 1; height: 34px; line-height: 34px; text-align: center; background: #0f172a; color: #fff; text-decoration: none; font-size: 0.76rem; font-weight: 800; border-radius: 8px;">
-                                            <i class="fa-solid fa-comment-sms me-1"></i> Device SMS
-                                        </a>
-                                    </div>
-                                    <div id="koko-sms-status" style="font-size: 0.76rem; font-weight: 700; color: #0369a1;"></div>
-                                </div>
-
-                                <!-- Status & Instant Verification Bar -->
-                                <div style="margin-top: 0.65rem; padding: 0.55rem 0.75rem; background: #ffffff; border: 1.5px solid #bae6fd; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span id="koko-status-indicator" style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #eab308; box-shadow: 0 0 8px #eab308;"></span>
-                                        <div>
-                                            <div id="koko-status-label" style="font-size: 0.82rem; font-weight: 800; color: #0f172a;">Awaiting Customer Payment...</div>
-                                            <div id="koko-order-ref-lbl" style="font-size: 0.7rem; color: #64748b; font-family: monospace;">Order: -</div>
-                                        </div>
-                                    </div>
-                                    <div style="display: flex; gap: 5px;">
-                                        <button type="button" class="btn-quick-cash" onclick="checkKokoStatusManual()" style="height: 30px; padding: 0 9px; font-size: 0.74rem;">
-                                            <i class="fa-solid fa-rotate me-1"></i> Check
-                                        </button>
-                                        <button type="button" id="btn-koko-verify-instant" class="btn-quick-cash" onclick="verifyKokoInstant()" style="height: 30px; padding: 0 11px; font-size: 0.74rem; background: #16a34a; color: #fff;">
-                                            <i class="fa-solid fa-check-circle me-1"></i> Verify Paid
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Right: Large, High-Res QR Showcase -->
-                            <div style="text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                                <div id="koko-qr-box" style="display: flex; align-items: center; justify-content: center; width: 220px; height: 220px; min-width: 220px; min-height: 220px; padding: 8px; background: #ffffff; border: 2px solid #0284c7; border-radius: 14px; box-shadow: 0 8px 22px rgba(2, 132, 199, 0.18);">
-                                    <div id="koko-qr-spinner" style="color: #64748b; font-size: 0.82rem; text-align: center;"><i class="fa-solid fa-spinner fa-spin me-1"></i> Generating QR...</div>
-                                </div>
-                                <div style="margin-top: 6px; font-size: 0.8rem; font-weight: 800; color: #0284c7; display: flex; align-items: center; gap: 5px;">
-                                    <i class="fa-solid fa-qrcode" style="font-size: 0.95rem;"></i> Scan with Koko App
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Dedicated Multi-Method Split Payment Section -->
@@ -4007,49 +3701,6 @@
                             <div class="split-input-wrapper">
                                 <span class="currency-prefix">LKR</span>
                                 <input type="number" id="split-cash-amount" class="split-amount-input" placeholder="0.00" step="0.01" style="height: 38px; font-size: 1.25rem;">
-                            </div>
-                        </div>
-
-                        <!-- Card 2: Card with Multi-Machine Split Support and Real-Time Fee Breakdown -->
-                        <div class="split-card" style="border-top: 4px solid #3b82f6;">
-                            <div class="split-card-header">
-                                <span class="split-card-title"><i class="fa-solid fa-credit-card" style="color: #3b82f6;"></i> Card Payment</span>
-                                <div style="display: flex; align-items: center; gap: 4px;">
-                                    <button type="button" class="btn-fill-exact" onclick="fillSplitField('split-card-amount')" title="Fill remaining payable into card">Fill Rem.</button>
-                                    <button type="button" class="btn-fill-exact" onclick="addSplitCardMachineRow()" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;" title="Add another card machine payment">
-                                        <i class="fa-solid fa-plus me-1"></i> Add Machine
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            <!-- Dynamic Multi-Card Entries Container -->
-                            <div id="split-cards-container">
-                                <!-- Card Row 1 (Default) -->
-                                <div class="split-card-entry" data-card-idx="1" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.45rem 0.55rem; margin-bottom: 0.45rem;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                                        <span style="font-size: 0.72rem; font-weight: 800; color: #1e40af;"><i class="fa-solid fa-calculator me-1"></i> Card 1</span>
-                                        <span class="split-card-row-summary" id="split-card-row-summary-1" style="font-size: 0.68rem; font-weight: 700; color: #64748b;">Fee: LKR 0.00</span>
-                                    </div>
-                                    <div class="split-input-wrapper" style="margin-bottom: 0.3rem;">
-                                        <span class="currency-prefix">LKR</span>
-                                        <input type="number" id="split-card-amount" class="split-amount-input split-card-row-amount" data-idx="1" placeholder="0.00" step="0.01" style="height: 34px; font-size: 1.15rem;" oninput="onSplitCardRowChanged(1)">
-                                    </div>
-                                    <div class="split-card-row-details" id="split-card-details-1" style="display: none;">
-                                        <select id="split-card-machine-select" class="split-select-input split-card-row-select" data-idx="1" onchange="onSplitCardRowChanged(1)" style="width: 100%; height: 30px; margin-bottom: 0.25rem; font-weight: 700; font-size: 0.76rem;">
-                                            <option value="">-- Choose Card Terminal --</option>
-                                        </select>
-                                        <div class="split-card-row-banner" id="split-card-fee-banner-1" style="font-size: 0.7rem; color: #1e3a8a; font-weight: 700; background: #dbeafe; padding: 3px 6px; border-radius: 5px; display: flex; justify-content: space-between;">
-                                            <span>Fee (<span id="split-card-rate-lbl-1">0%</span>): <strong id="split-card-fee-lbl-1" style="color: #dc2626;">LKR 0.00</strong></span>
-                                            <span>Net: <strong id="split-card-net-lbl-1" style="color: #16a34a;">LKR 0.00</strong></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Total Card Allocation Summary when multiple cards used -->
-                            <div id="split-card-multi-summary" style="display: none; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #dbeafe; padding: 4px 8px; border-radius: 6px; justify-content: space-between; align-items: center; margin-top: 0.25rem;">
-                                <span>Total Card: <strong id="split-card-multi-gross">LKR 0.00</strong></span>
-                                <span>Total Fee: <strong id="split-card-multi-fee" style="color: #dc2626;">LKR 0.00</strong></span>
                             </div>
                         </div>
 
@@ -4092,73 +3743,6 @@
                             </div>
                             <div id="split-credit-info" style="margin-top: 0.35rem; font-size: 0.74rem; color: #64748b; background: #fffbeb; padding: 0.45rem 0.65rem; border-radius: 8px;">
                                 <!-- JS populated credit info -->
-                            </div>
-                        </div>
-
-                        <!-- Card 5: Gift Voucher / Multi-Card Redemption -->
-                        <div class="split-card" style="border-top: 4px solid #14b8a6;">
-                            <div class="split-card-header">
-                                <span class="split-card-title"><i class="fa-solid fa-ticket" style="color: #14b8a6;"></i> Gift Voucher</span>
-                                <span id="split-voucher-total-badge" style="font-size: 0.72rem; font-weight: 800; color: #0f766e; background: #ccfbf1; padding: 2px 8px; border-radius: 999px;">0 Applied (LKR 0.00)</span>
-                            </div>
-                            <!-- Barcode scan input + verify & add button -->
-                            <div style="margin-top: 0.35rem;">
-                                <div style="display: flex; gap: 5px;">
-                                    <input type="text" id="split-voucher-code-input" class="split-select-input" placeholder="Scan or enter voucher barcode..." autocomplete="off" style="flex: 1; height: 36px; font-weight: 700; font-size: 0.82rem; border-color: #99f6e4;">
-                                    <button type="button" id="split-btn-verify-voucher" onclick="addSplitVoucher()" class="btn-quick-cash" style="background: #0f766e; color: #fff; height: 36px; padding: 0 12px; font-weight: 800; font-size: 0.76rem; border-radius: 8px; white-space: nowrap;">
-                                        <i class="fa-solid fa-plus me-1"></i> Add
-                                    </button>
-                                </div>
-                                <div id="split-voucher-res" style="display: none; margin-top: 0.25rem; font-size: 0.72rem; font-weight: 700; padding: 3px 6px; border-radius: 6px;"></div>
-                            </div>
-                            <!-- Applied Vouchers List -->
-                            <div id="split-vouchers-list" style="margin-top: 0.35rem; display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto;">
-                                <div style="font-size: 0.72rem; color: #94a3b8; font-style: italic; padding: 4px 2px;">No vouchers applied yet. Scan or enter barcode above.</div>
-                            </div>
-                            <input type="hidden" id="split-voucher-amount" value="0.00">
-                        </div>
-
-                        <!-- Card 6: Koko BNPL -->
-                        <div class="split-card" style="border-top: 4px solid #0284c7;">
-                            <div class="split-card-header">
-                                <span class="split-card-title"><i class="fa-solid fa-qrcode" style="color: #0284c7;"></i> Koko BNPL</span>
-                                <button type="button" class="btn-fill-exact" onclick="fillSplitField('split-koko-amount')">Fill Remaining</button>
-                            </div>
-                            <div class="split-input-wrapper">
-                                <span class="currency-prefix">LKR</span>
-                                <input type="number" id="split-koko-amount" class="split-amount-input" placeholder="0.00" step="0.01" style="height: 38px; font-size: 1.25rem;" oninput="onSplitKokoAmountChanged()">
-                            </div>
-                            <!-- Dynamic Split Koko Details: Shown ONLY when split-koko-amount > 0 -->
-                            <div id="split-koko-details" style="display: none; margin-top: 0.35rem; padding: 0.5rem 0.65rem; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; text-align: center;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                                    <div style="text-align: left;">
-                                        <span style="font-size: 0.72rem; font-weight: 800; color: #0369a1;">3x Installments: <strong id="split-koko-installment">3 x LKR 0.00</strong></span>
-                                        <div id="split-koko-fee-calc-note" style="font-size: 0.68rem; font-weight: 700; color: #64748b; margin-top: 1px;"></div>
-                                    </div>
-                                    <button type="button" class="btn-quick-cash" onclick="initiateSplitKokoPayment(true)" style="background: #0284c7; color: #fff; height: 22px; padding: 0 6px; font-size: 0.68rem;">
-                                        <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh QR
-                                    </button>
-                                </div>
-                                <div id="split-koko-qr-box" style="display: flex; align-items: center; justify-content: center; width: 170px; height: 170px; min-width: 170px; min-height: 170px; margin: 0 auto 0.35rem auto; background: #ffffff; border: 2px solid #0284c7; border-radius: 12px; padding: 6px; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);">
-                                    <div style="color: #64748b; font-size: 0.74rem;"><i class="fa-solid fa-spinner fa-spin me-1"></i> Generating QR...</div>
-                                </div>
-                                <div style="font-size: 0.72rem; font-weight: 700; color: #0284c7; margin-bottom: 0.35rem;">
-                                    <i class="fa-solid fa-qrcode me-1"></i> Scan with Koko App to Pay
-                                </div>
-                                <div style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; padding: 4px 6px; border-radius: 8px; border: 1px solid #cbd5e1; gap: 4px;">
-                                    <div style="text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
-                                        <span id="split-koko-status-indicator" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #eab308; margin-right: 4px;"></span>
-                                        <span id="split-koko-status-lbl" style="font-size: 0.72rem; font-weight: 800; color: #0f172a;">Awaiting Payment...</span>
-                                    </div>
-                                    <div style="display: flex; gap: 3px;">
-                                        <button type="button" class="btn-quick-cash" onclick="checkSplitKokoStatusManual()" style="height: 24px; padding: 0 5px; font-size: 0.68rem;">Check</button>
-                                        <button type="button" class="btn-quick-cash" onclick="verifySplitKokoInstant()" style="height: 24px; padding: 0 7px; font-size: 0.68rem; background: #16a34a; color: #fff;">Verify</button>
-                                    </div>
-                                </div>
-                                <div id="split-koko-order-ref" style="font-size: 0.68rem; color: #64748b; font-family: monospace; margin-top: 3px; text-align: left;">Order: -</div>
-                            </div>
-                            <div id="split-koko-help-note" style="font-size: 0.74rem; color: #64748b; margin-top: 0.35rem; background: #f0f9ff; padding: 0.45rem 0.65rem; border-radius: 8px;">
-                                <i class="fa-solid fa-circle-info me-1" style="color: #0284c7;"></i> Enter amount to generate Koko BNPL QR Code.
                             </div>
                         </div>
                     </div>
@@ -4816,7 +4400,7 @@
                     <div class="search-item ${isSelected}" data-index="${idx}" onclick="selectProductFromSearchByIndex(${idx})">
                         <div>
                             <div style="font-weight: 800; color: var(--pos-text); font-size: 1.05rem;">${escapeHtml(p.product_name)}</div>
-                            <div style="font-size: 0.8rem; color: var(--pos-text-muted);">BC: ${escapeHtml(p.barcode)} | SKU: ${escapeHtml(p.sku)} | Brand: ${escapeHtml(p.brand_name || 'N/A')}</div>
+                            <div style="font-size: 0.8rem; color: var(--pos-text-muted);">BC: ${escapeHtml(p.barcode)} | SKU: ${escapeHtml(p.sku)}${p.category_name ? ' | ' + escapeHtml(p.category_name) : ''}</div>
                         </div>
                         <div style="text-align: right;">
                             <div style="font-family: 'Outfit', sans-serif; font-weight: 900; color: var(--pos-primary); font-size: 1.15rem;">LKR ${parseFloat(p.default_price).toFixed(2)}</div>
@@ -4950,12 +4534,7 @@
                 const isSelected = idx === 0 ? 'selected' : '';
 
                 let expBadge = '';
-                if (lot.expiry_date) {
-                    expBadge = `<div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <span style="display:inline-flex; align-items:center; gap:4px; font-size:0.75rem; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-weight:700;"><i class="fa-regular fa-clock"></i> Exp: ${lot.expiry_date}</span>
-                        ${lot.batch_number ? `<span style="font-size:0.75rem; background:#f8fafc; color:#475569; border:1px solid #cbd5e1; padding:2px 8px; border-radius:6px; font-weight:700;">Batch: ${escapeHtml(lot.batch_number)}</span>` : ''}
-                    </div>`;
-                } else if (lot.batch_number) {
+                if (lot.batch_number) {
                     expBadge = `<div style="margin-top: 4px;"><span style="font-size:0.75rem; background:#f8fafc; color:#475569; border:1px solid #cbd5e1; padding:2px 8px; border-radius:6px; font-weight:700;">Batch: ${escapeHtml(lot.batch_number)}</span></div>`;
                 }
 
@@ -6831,7 +6410,7 @@
                 return;
             }
             setTimeout(() => {
-                openSalesRepModal();
+                if (searchInput) searchInput.focus();
             }, 60);
         }
 
@@ -7371,9 +6950,9 @@
                         return;
                     }
 
-                    // Auto-focus directly on Sales Rep selection popup modal search bar
+                    // Focus product search bar
                     setTimeout(() => {
-                        openSalesRepModal();
+                        if (searchInput) searchInput.focus();
                     }, 100);
                 } else {
                     if (btnSaveQuickCust) {
@@ -7450,7 +7029,7 @@
             pendingLoyaltyCustomer = null;
             pendingLoyaltyDiscountPct = 0;
             setTimeout(() => {
-                openSalesRepModal();
+                if (searchInput) searchInput.focus();
             }, 60);
         }
 
@@ -7459,7 +7038,7 @@
             pendingLoyaltyCustomer = null;
             pendingLoyaltyDiscountPct = 0;
             setTimeout(() => {
-                openSalesRepModal();
+                if (searchInput) searchInput.focus();
             }, 60);
         }
 
@@ -7486,7 +7065,7 @@
                     }, 80);
                 } else {
                     setTimeout(() => {
-                        openSalesRepModal();
+                        if (searchInput) searchInput.focus();
                     }, 60);
                 }
             }
@@ -7608,7 +7187,7 @@
             openModal('modal-payment');
         }
 
-        const paymentMethodsList = ['Cash', 'Card', 'Bank', 'Credit', 'Koko', 'Split'];
+        const paymentMethodsList = ['Cash', 'Bank', 'Credit', 'Split'];
         let activeKokoOrderId = null;
         let activeKokoPaymentUrl = null;
         let activeKokoPollTimer = null;
@@ -10334,7 +9913,7 @@
                     clearCartState();
 
                     setTimeout(() => {
-                        openCustomerModal();
+                        if (searchInput) searchInput.focus();
                     }, 150);
                 } else {
                     alert("Finalization Error: " + res.message);
@@ -10393,7 +9972,7 @@
             closeModal('modal-invoice-complete');
             clearCartState();
             setTimeout(() => {
-                openCustomerModal();
+                if (searchInput) searchInput.focus();
             }, 100);
         }
 
@@ -11255,9 +10834,6 @@
             } else if (e.key === '/') {
                 e.preventDefault();
                 searchInput.focus();
-            } else if (e.key === 'F3') {
-                e.preventDefault();
-                openSalesRepModal();
             } else if (e.key === 'F4') {
                 e.preventDefault();
                 openCustomerModal();
@@ -11282,29 +10858,19 @@
             }
         });
 
-        // Automatically re-prompt Customer & Sales Rep selection after closing print window / switching back
+        // Refocus product search bar after closing print window / switching back
         window.addEventListener('focus', () => {
             if (shouldPromptNewCustomerAfterSale) {
                 shouldPromptNewCustomerAfterSale = false;
-                const custModal = document.getElementById('modal-customer-selector');
-                const repModal = document.getElementById('modal-sales-rep-selector');
-                if ((!custModal || !custModal.classList.contains('active')) && (!repModal || !repModal.classList.contains('active'))) {
-                    openCustomerModal();
-                } else if (custModal && custModal.classList.contains('active')) {
-                    const custInput = document.getElementById('cust-search-input');
-                    if (custInput) {
-                        custInput.focus();
-                        custInput.select();
-                    }
-                }
+                if (searchInput) searchInput.focus();
             }
         });
 
-        // Auto open Customer Selection modal on POS Terminal launch
+        // Focus product search bar on POS Terminal launch
         window.addEventListener('load', () => {
             setTimeout(() => {
-                openCustomerModal();
-            }, 300);
+                if (searchInput) searchInput.focus();
+            }, 200);
         });
     </script>
 </body>

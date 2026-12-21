@@ -197,11 +197,6 @@ class ReportsEngine
                 $params[':category_id'] = (int)$filters['category_id'];
             }
 
-            if (!empty($filters['brand_id'])) {
-                $where[] = "p.brand_id = :brand_id";
-                $params[':brand_id'] = (int)$filters['brand_id'];
-            }
-
             $whereSql = implode(' AND ', $where);
 
             $todayDate = MaskingHelper::getTodayDate(isset($filters['branch_id']) && is_numeric($filters['branch_id']) ? (int)$filters['branch_id'] : null);
@@ -215,7 +210,6 @@ class ReportsEngine
                     p.name AS product_name,
                     p.barcode AS sku,
                     COALESCE(cat.name, 'Uncategorized') AS category_name,
-                    COALESCE(brd.name, 'No Brand') AS brand_name,
                     SUM(si.quantity) AS total_units,
                     SUM(si.line_total) AS total_sales,
                     SUM(si.line_cost) AS total_cost,
@@ -226,7 +220,6 @@ class ReportsEngine
                 JOIN sales s ON si.sale_id = s.id
                 JOIN products p ON si.product_id = p.id
                 LEFT JOIN categories cat ON p.category_id = cat.id
-                LEFT JOIN brands brd ON p.brand_id = brd.id
                 WHERE $whereSql
                 GROUP BY p.id
                 ORDER BY total_sales DESC
@@ -991,11 +984,6 @@ class ReportsEngine
                 $params[':category_id'] = (int)$filters['category_id'];
             }
 
-            if (!empty($filters['brand_id'])) {
-                $where[] = "p.brand_id = :brand_id";
-                $params[':brand_id'] = (int)$filters['brand_id'];
-            }
-
             $whereSql = implode(' AND ', $where);
 
             // Fetch itemized remaining product lots valuation with exact lot cost
@@ -1007,7 +995,6 @@ class ReportsEngine
                     p.name,
                     p.barcode AS sku,
                     COALESCE(cat.name, 'Uncategorized') AS category_name,
-                    COALESCE(brd.name, 'No Brand') AS brand_name,
                     pl.remaining_quantity AS remaining_qty,
                     pl.cost AS unit_cost,
                     (pl.remaining_quantity * pl.cost) AS total_lot_valuation,
@@ -1015,7 +1002,6 @@ class ReportsEngine
                 FROM product_lots pl
                 JOIN products p ON pl.product_id = p.id
                 LEFT JOIN categories cat ON p.category_id = cat.id
-                LEFT JOIN brands brd ON p.brand_id = brd.id
                 WHERE $whereSql
                 ORDER BY p.name ASC, pl.id ASC
             ", $params);
@@ -1139,12 +1125,6 @@ class ReportsEngine
                 $params[':category_id'] = (int)$filters['category_id'];
             }
 
-            // Brand filter
-            if (!empty($filters['brand_id']) && $filters['brand_id'] !== 'all') {
-                $where[] = "p.brand_id = :brand_id";
-                $params[':brand_id'] = (int)$filters['brand_id'];
-            }
-
             // Supplier filter
             if (!empty($filters['supplier_id']) && $filters['supplier_id'] !== 'all') {
                 $where[] = "p.supplier_id = :supplier_id";
@@ -1171,7 +1151,6 @@ class ReportsEngine
                     p.created_at AS product_created_at,
                     p.updated_at AS product_updated_at,
                     COALESCE(cat.name, 'Uncategorized') AS category_name,
-                    COALESCE(brd.name, 'No Brand') AS brand_name,
                     COALESCE(sup.name, 'No Supplier') AS supplier_name,
                     COALESCE(lots.stock_qty, 0.00) AS stock_qty,
                     COALESCE(lots.stock_valuation, 0.00) AS stock_valuation,
@@ -1186,7 +1165,6 @@ class ReportsEngine
                     COALESCE(adj_agg.adj_count, 0) AS adj_count
                 FROM products p
                 LEFT JOIN categories cat ON p.category_id = cat.id
-                LEFT JOIN brands brd ON p.brand_id = brd.id
                 LEFT JOIN suppliers sup ON p.supplier_id = sup.id
                 LEFT JOIN (
                     SELECT 
@@ -1339,7 +1317,6 @@ class ReportsEngine
                     'sku'               => $r['sku'] ?: $r['barcode'],
                     'status'            => $r['status'],
                     'category_name'     => $r['category_name'],
-                    'brand_name'        => $r['brand_name'],
                     'supplier_name'     => $r['supplier_name'],
                     'cost'              => round($cost, 2),
                     'selling_price'     => round($sellingPrice, 2),

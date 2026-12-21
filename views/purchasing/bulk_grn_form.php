@@ -769,7 +769,6 @@ html, body {
                             <th style="width: 28px; min-width: 28px; text-align: center;">#</th>
                             <th style="width: 140px; min-width: 130px; text-align: left;">BARCODE *</th>
                             <th style="min-width: 200px; text-align: left;">PRODUCT NAME *</th>
-                            <th style="width: 130px; min-width: 120px; text-align: left;">BRAND *</th>
                             <th style="width: 130px; min-width: 120px; text-align: left;">CATEGORY *</th>
                             <th style="width: 65px; min-width: 60px; text-align: center;">QTY *</th>
                             <th style="width: 105px; min-width: 95px; text-align: right;">COST PRICE (LKR) *</th>
@@ -778,7 +777,6 @@ html, body {
                             <th style="width: 100px; min-width: 90px; text-align: right;">SELLING (LKR) *</th>
                             <th style="width: 105px; min-width: 95px; text-align: right;">TOTAL (LKR)</th>
                             <th style="width: 115px; min-width: 105px; text-align: center;">STATUS</th>
-                            <th style="width: 95px; min-width: 90px; text-align: center;">EXPIRY</th>
                             <th style="width: 80px; min-width: 75px; text-align: left;">BATCH</th>
                             <th style="width: 34px; min-width: 34px; text-align: center;">DEL</th>
                         </tr>
@@ -949,8 +947,7 @@ let catalogProducts = [];       // Loaded catalog products for catalog mode
 let debounceTimer = null;
 let activeAutocompleteRowIdx = null;
 
-// Brands, Categories, Branches, and Suppliers master reference for row selectors and auto-generation
-const masterBrands = <?= json_encode(array_values(array_map(function($b) { return ['id' => (int)$b['id'], 'name' => $b['name']]; }, $brands ?? []))) ?>;
+// Categories, Branches, and Suppliers master reference for row selectors and auto-generation
 const masterCategories = <?= json_encode(array_values(array_map(function($c) { return ['id' => (int)$c['id'], 'name' => $c['name']]; }, $categories ?? []))) ?>;
 const masterBranches = <?= json_encode(array_values(array_map(function($br) { return ['id' => (int)$br['id'], 'name' => $br['name'], 'code' => $br['code'] ?? '']; }, $branches ?? []))) ?>;
 const masterSuppliers = <?= json_encode(array_values(array_map(function($s) { return ['id' => (int)$s['id'], 'name' => $s['name']]; }, $suppliers ?? []))) ?>;
@@ -1111,17 +1108,6 @@ function renderGridTable() {
         const lotBadgeHtml = renderLotStatusBadge(row);
         const rowClass = (parseFloat(row.quantity) > 0) ? (row.isNewProduct ? 'row-new' : 'row-active') : '';
 
-        // Brand Cell (Enhanced with Inline Quick Brand Creation System)
-        let brandHtml = '';
-        if (!row.isNewProduct && row.productId) {
-            brandHtml = `<span class="grid-cell-locked" title="From Product Master: ${escapeHtml(row.brandName)}">${escapeHtml(row.brandName || '—')}</span>`;
-        } else {
-            let brandOpts = `<option value="">-- Select Brand --</option>`;
-            brandOpts += masterBrands.map(b => `<option value="${b.id}" ${b.id == row.brandId ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('');
-            brandOpts += `<option value="__quick_add__" style="color: #0284c7; font-weight: 700;">+ Quick Add Brand...</option>`;
-            brandHtml = `<select class="grid-cell-select curtiss-select-enhance" id="cell_brand_${row.id}" data-create-type="brand" data-row-idx="${idx}" onchange="onRowBrandChange(${idx}, this.value)" style="width: 100%;">${brandOpts}</select>`;
-        }
-
         // Category Cell (Enhanced with Inline Quick Category Creation System)
         let categoryHtml = '';
         if (!row.isNewProduct && row.productId) {
@@ -1183,12 +1169,7 @@ function renderGridTable() {
                 </div>
             </td>
 
-            <!-- 3. Brand -->
-            <td>
-                ${brandHtml}
-            </td>
-
-            <!-- 4. Category -->
+            <!-- 3. Category -->
             <td>
                 ${categoryHtml}
             </td>
@@ -1258,17 +1239,7 @@ function renderGridTable() {
                 <div id="lot_status_${row.id}">${lotBadgeHtml}</div>
             </td>
 
-            <!-- 12. Expiry Date -->
-            <td>
-                <input type="date" class="grid-cell-input" 
-                    id="cell_exp_${row.id}" 
-                    value="${escapeHtml(row.expiryDate)}" 
-                    onfocus="onCellFocus(${idx}, 'expiryDate')"
-                    onchange="onExpiryChange(${idx}, this.value)"
-                    onkeydown="handleCellKeydown(event, ${idx}, 'expiryDate')">
-            </td>
-
-            <!-- 13. Batch Number -->
+            <!-- 12. Batch Number -->
             <td>
                 <input type="text" class="grid-cell-input" 
                     id="cell_batch_${row.id}" 
@@ -1470,7 +1441,6 @@ function focusCell(rowIdx, colName) {
         'margin':      `cell_margin_${row.id}`,
         'sellingPrice':`cell_price_${row.id}`,
         'discount':    `cell_disc_${row.id}`,
-        'expiryDate':  `cell_exp_${row.id}`,
         'batchNumber': `cell_batch_${row.id}`
     };
     const elId = map[colName];
@@ -1499,23 +1469,6 @@ function autoGenerateProductName(rowIdx, force = false) {
         return;
     }
 
-    // Lookup Brand Name
-    let brandName = (row.brandName || '').trim();
-    if (!brandName && row.brandId) {
-        const bObj = masterBrands.find(b => b.id == row.brandId);
-        if (bObj) brandName = bObj.name;
-    }
-    if (!brandName) {
-        const bSel = document.getElementById(`cell_brand_${row.id}`);
-        if (bSel && bSel.selectedIndex > 0) {
-            const txt = (bSel.options[bSel.selectedIndex].text || '').trim();
-            if (txt && !txt.includes('-- Select') && !txt.includes('+ Quick Add')) {
-                brandName = txt;
-                row.brandName = txt;
-            }
-        }
-    }
-
     // Lookup Category Name
     let catName = (row.categoryName || '').trim();
     if (!catName && row.categoryId) {
@@ -1534,7 +1487,6 @@ function autoGenerateProductName(rowIdx, force = false) {
     }
 
     let parts = [];
-    if (brandName && brandName.toLowerCase() !== 'default') parts.push(brandName);
     if (catName && catName.toLowerCase() !== 'default') parts.push(catName);
 
     const generated = capitalizeWords(parts.join(' ').trim());
@@ -2369,7 +2321,6 @@ function downloadExcelTemplate() {
     const headers = [
         'Barcode',
         'Product Name',
-        'Brand',
         'Category',
         'Quantity',
         'Cost Price',
@@ -2377,14 +2328,13 @@ function downloadExcelTemplate() {
         'Margin (%)',
         'Selling Price',
         'Total',
-        'Expiry Date',
         'Batch Number'
     ];
 
     const sampleRows = [
-        ['56458849546', 'Cotton Baby Romper', 'Cotton Kids', 'Rompers', 10, 500.00, 0, 100.00, 1000.00, 5000.00, '2027-12-31', 'BATCH-001'],
-        ['AC426', 'Cashier Toy Set 12pc', 'Toy World', 'Toys', 5, 400.00, 10, 50.00, 540.00, 1800.00, '', 'BATCH-002'],
-        ['', '', '', '', '', '', '', '', '', '', '', '']
+        ['56458849546', 'Alternator 12V 90A', 'Alternators', 10, 5000.00, 0, 20.00, 6000.00, 50000.00, 'BATCH-001'],
+        ['AC426', 'Starter Relay 24V', 'Relays', 5, 400.00, 10, 50.00, 540.00, 1800.00, 'BATCH-002'],
+        ['', '', '', '', '', '', '', '', '', '']
     ];
 
     const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
@@ -2392,7 +2342,6 @@ function downloadExcelTemplate() {
     ws['!cols'] = [
         { wch: 18 }, // Barcode
         { wch: 32 }, // Product Name
-        { wch: 16 }, // Brand
         { wch: 16 }, // Category
         { wch: 10 }, // Quantity
         { wch: 14 }, // Cost Price
@@ -2400,7 +2349,6 @@ function downloadExcelTemplate() {
         { wch: 12 }, // Margin (%)
         { wch: 14 }, // Selling Price
         { wch: 14 }, // Total
-        { wch: 14 }, // Expiry Date
         { wch: 16 }  // Batch Number
     ];
 
@@ -2540,12 +2488,9 @@ async function parseAndApplySpreadsheetData(tsvData, startRowIdx = 0, skipHeader
         }
     }
 
-    // Auto-create any missing categories and brands asynchronously
+    // Auto-create any missing categories asynchronously
     for (const cName of uniqueCats) {
         await ensureCategoryExists(cName);
-    }
-    for (const bName of uniqueBrands) {
-        await ensureBrandExists(bName);
     }
 
     for (let i = startIndex; i < lines.length; i++) {
@@ -3105,12 +3050,10 @@ function submitBulkGrn(approveImmediately = false) {
             const bc = (r.barcode || r.productCode || '').trim();
             let name = (r.productName || '').trim();
             if (!name) {
-                // Auto-generate name if still empty: (Brand) (Category)
-                const bObj = masterBrands.find(b => b.id == r.brandId);
+                // Auto-generate name if still empty: (Category)
                 const cObj = masterCategories.find(c => c.id == r.categoryId);
-                const bName = bObj ? bObj.name : (r.brandName || '');
                 const cName = cObj ? cObj.name : (r.categoryName || '');
-                name = capitalizeWords([bName, cName].filter(n => n && n.toLowerCase() !== 'default').join(' '));
+                name = capitalizeWords([cName].filter(n => n && n.toLowerCase() !== 'default').join(' '));
             }
 
             if (!name && !bc) {
@@ -3130,14 +3073,10 @@ function submitBulkGrn(approveImmediately = false) {
                 discount:      r.discount,
                 line_total:    r.lineTotal,
                 branch_id:     r.branchId || defaultBranchId,
-                expiry_date:   r.expiryDate || null,
                 batch_number:  r.batchNumber || null,
-                brand_id:      r.brandId || 0,
-                brand_name:    r.brandName || '',
                 category_id:   r.categoryId || 0,
                 category_name: r.categoryName || '',
-                supplier_id:   supplierId,
-                has_expiry:    r.expiryDate ? 1 : 0
+                supplier_id:   supplierId
             });
         }
     }

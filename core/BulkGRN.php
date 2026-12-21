@@ -28,19 +28,15 @@ class BulkGRN
                     p.barcode,
                     p.sku,
                     p.name,
-                    p.brand_id,
-                    COALESCE(b.name, 'Unassigned') AS brand_name,
                     p.category_id,
                     COALESCE(c.name, 'Uncategorized') AS category_name,
                     p.supplier_id,
                     COALESCE(s.name, 'Unassigned') AS supplier_name,
                     p.cost AS default_cost,
                     p.selling_price AS default_selling_price,
-                    p.has_expiry,
                     COALESCE(bi.quantity, 0.00) AS current_stock
                 FROM products p
                 LEFT JOIN product_suppliers ps ON p.id = ps.product_id
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id1
@@ -74,7 +70,6 @@ class BulkGRN
                     cost,
                     selling_price,
                     remaining_quantity,
-                    expiry_date,
                     batch_number
                 FROM product_lots
                 WHERE branch_id = :branch_id
@@ -97,7 +92,6 @@ class BulkGRN
                     'cost'               => (float)$lot['cost'],
                     'selling_price'      => (float)$lot['selling_price'],
                     'remaining_quantity' => (float)$lot['remaining_quantity'],
-                    'expiry_date'        => $lot['expiry_date'] ?? null,
                     'batch_number'       => $lot['batch_number'] ?? null,
                     'display'            => 'Cost Rs. ' . number_format((float)$lot['cost'], 2) . ' / Selling Rs. ' . number_format((float)$lot['selling_price'], 2) . ' (Stock: ' . number_format((float)$lot['remaining_quantity'], 0) . ')'
                 ];
@@ -115,12 +109,10 @@ class BulkGRN
                     $latestLot = $prodLots[0];
                     $p['cost'] = (float)$latestLot['cost'];
                     $p['selling_price'] = (float)$latestLot['selling_price'];
-                    $p['latest_expiry_date'] = $latestLot['expiry_date'];
                     $p['latest_batch_number'] = $latestLot['batch_number'];
                 } else {
                     $p['cost'] = (float)$p['default_cost'];
                     $p['selling_price'] = (float)$p['default_selling_price'];
-                    $p['latest_expiry_date'] = null;
                     $p['latest_batch_number'] = null;
                 }
             }
@@ -152,18 +144,14 @@ class BulkGRN
                     p.sku,
                     p.barcode,
                     p.name,
-                    p.brand_id,
-                    COALESCE(b.name, 'Unassigned') AS brand_name,
                     p.category_id,
                     COALESCE(c.name, 'Uncategorized') AS category_name,
                     p.supplier_id,
                     COALESCE(s.name, 'Unassigned') AS supplier_name,
                     p.cost,
                     p.selling_price,
-                    p.has_expiry,
                     COALESCE(bi.quantity, 0.00) AS stock
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :b
@@ -204,10 +192,9 @@ class BulkGRN
         try {
             // Priority 1: Match exact Barcode in active branch
             $prod = Database::fetchOne("
-                SELECT p.*, COALESCE(b.name, '') AS brand_name, COALESCE(c.name, '') AS category_name,
+                SELECT p.*, COALESCE(c.name, '') AS category_name,
                        COALESCE(s.name, '') AS supplier_name, COALESCE(bi.quantity, 0.00) AS stock
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :b
@@ -218,10 +205,9 @@ class BulkGRN
             // Priority 2: Match exact SKU if not matched by Barcode in active branch
             if (!$prod) {
                 $prod = Database::fetchOne("
-                    SELECT p.*, COALESCE(b.name, '') AS brand_name, COALESCE(c.name, '') AS category_name,
+                    SELECT p.*, COALESCE(c.name, '') AS category_name,
                            COALESCE(s.name, '') AS supplier_name, COALESCE(bi.quantity, 0.00) AS stock
                     FROM products p
-                    LEFT JOIN brands b ON p.brand_id = b.id
                     LEFT JOIN categories c ON p.category_id = c.id
                     LEFT JOIN suppliers s ON p.supplier_id = s.id
                     LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :b
@@ -236,7 +222,7 @@ class BulkGRN
 
             // Fetch active lots for price matching
             $lots = Database::fetchAll("
-                SELECT id, lot_number, cost, selling_price, remaining_quantity, expiry_date, batch_number, status
+                SELECT id, lot_number, cost, selling_price, remaining_quantity, batch_number, status
                 FROM product_lots
                 WHERE branch_id = :b AND product_id = :pid AND status IN ('active', 'depleted')
                 ORDER BY (status = 'active') DESC, id DESC
@@ -256,11 +242,10 @@ class BulkGRN
     public static function checkPriceLotMatch(int $productId, int $branchId, float $cost, float $sellingPrice, ?string $expiryDate = null, ?string $batchNumber = null): array
     {
         try {
-            $expiryDate = !empty($expiryDate) ? trim($expiryDate) : null;
             $batchNumber = !empty($batchNumber) ? trim($batchNumber) : null;
 
             $sql = "
-                SELECT id, lot_number, cost, selling_price, remaining_quantity, status, expiry_date, batch_number
+                SELECT id, lot_number, cost, selling_price, remaining_quantity, status, batch_number
                 FROM product_lots
                 WHERE branch_id = :b 
                   AND product_id = :pid 
@@ -274,13 +259,6 @@ class BulkGRN
                 ':cost' => $cost,
                 ':sp'   => $sellingPrice
             ];
-
-            if ($expiryDate !== null) {
-                $sql .= " AND expiry_date = :expiry";
-                $params[':expiry'] = $expiryDate;
-            } else {
-                $sql .= " AND (expiry_date IS NULL OR expiry_date = '')";
-            }
 
             if ($batchNumber !== null) {
                 $sql .= " AND batch_number = :batch";
@@ -372,11 +350,8 @@ class BulkGRN
                 $cost = (float)($np['unit_cost'] ?? 0);
                 $sellingPrice = (float)($np['selling_price'] ?? 0);
                 $discount = trim($np['discount'] ?? '0');
-                $brandId = (int)($np['brand_id'] ?? 0);
                 $categoryId = (int)($np['category_id'] ?? 0);
                 $itemSupplierId = $supplierId; // Always inherit from the selected GRN supplier
-                $hasExpiry = !empty($np['has_expiry']) ? 1 : 0;
-                $expiryDate = !empty($np['expiry_date']) ? trim($np['expiry_date']) : null;
                 $batchNumber = !empty($np['batch_number']) ? trim($np['batch_number']) : null;
                 $itemBranchId = (int)($np['branch_id'] ?? $branchId);
                 if ($itemBranchId <= 0) $itemBranchId = $branchId;
@@ -395,16 +370,12 @@ class BulkGRN
                     throw new Exception("Cost and Selling Price cannot be negative for product '$itemLabel'.");
                 }
 
-                if ($hasExpiry && empty($expiryDate)) {
-                    throw new Exception("Expiry Date is required for expiry-enabled product '$itemLabel'.");
-                }
-
                 // Rule 3: Existing Product Detection — Match by Barcode or SKU in active branch
                 $existing = null;
                 if (!empty($barcode)) {
-                    $existing = Database::fetchOne("SELECT id, name, has_expiry FROM products WHERE barcode = :b AND branch_id = :bid AND deleted_at IS NULL", [':b' => $barcode, ':bid' => $itemBranchId]);
+                    $existing = Database::fetchOne("SELECT id, name FROM products WHERE barcode = :b AND branch_id = :bid AND deleted_at IS NULL", [':b' => $barcode, ':bid' => $itemBranchId]);
                     if (!$existing) {
-                        $existing = Database::fetchOne("SELECT id, name, has_expiry FROM products WHERE sku = :s AND branch_id = :bid AND deleted_at IS NULL", [':s' => $barcode, ':bid' => $itemBranchId]);
+                        $existing = Database::fetchOne("SELECT id, name FROM products WHERE sku = :s AND branch_id = :bid AND deleted_at IS NULL", [':s' => $barcode, ':bid' => $itemBranchId]);
                     }
                 }
 
@@ -447,40 +418,18 @@ class BulkGRN
                         }
                     }
 
-                    // Auto-resolve or create Brand if missing
-                    $brandName = trim($np['brand_name'] ?? '');
-                    if ($brandId <= 0 && !empty($brandName) && strtolower($brandName) !== 'default') {
-                        $brandRow = Database::fetchOne("SELECT id FROM brands WHERE LOWER(name) = LOWER(:name) AND branch_id = :bid AND deleted_at IS NULL LIMIT 1", [':name' => $brandName, ':bid' => $itemBranchId]);
-                        if ($brandRow) {
-                            $brandId = (int)$brandRow['id'];
-                        } else {
-                            require_once __DIR__ . '/Brand.php';
-                            $brandRes = Brand::create($brandName, 'active', null, $itemBranchId);
-                            if (!empty($brandRes['success'])) {
-                                $brandId = (int)$brandRes['id'];
-                            }
-                        }
-                    }
-
-                    // Fallback brand / category if still missing
-                    if ($brandId <= 0) {
-                        $defaultBrand = Database::fetchOne("SELECT id FROM brands WHERE branch_id = :bid AND deleted_at IS NULL AND status = 'active' ORDER BY id ASC LIMIT 1", [':bid' => $itemBranchId]);
-                        $brandId = (int)($defaultBrand['id'] ?? 1);
-                    }
+                    // Fallback category if still missing
                     if ($categoryId <= 0) {
                         $defaultCat = Database::fetchOne("SELECT id FROM categories WHERE branch_id = :bid AND deleted_at IS NULL AND status = 'active' ORDER BY id ASC LIMIT 1", [':bid' => $itemBranchId]);
                         $categoryId = (int)($defaultCat['id'] ?? 1);
                     }
 
-                    // Rule 1 & 2: Automatic Name Generation if empty: (Brand) (Category) (Barcode) in Title Case
+                    // Rule 1 & 2: Automatic Name Generation if empty: (Category) (Barcode) in Title Case
                     if (empty($name)) {
-                        $bRow = Database::fetchOne("SELECT name FROM brands WHERE id = :id", [':id' => $brandId]);
                         $cRow = Database::fetchOne("SELECT name FROM categories WHERE id = :id", [':id' => $categoryId]);
-                        $bName = trim($bRow['name'] ?? '');
                         $cName = trim($cRow['name'] ?? '');
                         $desc = trim($barcode);
                         $parts = [];
-                        if (!empty($bName) && strtolower($bName) !== 'default') $parts[] = $bName;
                         if (!empty($cName) && strtolower($cName) !== 'default') $parts[] = $cName;
                         if (!empty($desc)) $parts[] = $desc;
                         $name = ucwords(strtolower(implode(' ', $parts)));
@@ -493,20 +442,18 @@ class BulkGRN
 
                     // Insert into products table
                     $stmtNewProd = $db->prepare("
-                        INSERT INTO products (branch_id, sku, barcode, brand_id, category_id, name, supplier_id, cost, selling_price, opening_stock, low_stock_threshold, status, has_expiry)
-                        VALUES (:branch_id, :sku, :barcode, :brand_id, :category_id, :name, :supplier_id, :cost, :selling_price, 0.00, 10.00, 'active', :has_expiry)
+                        INSERT INTO products (branch_id, sku, barcode, category_id, name, supplier_id, cost, selling_price, opening_stock, low_stock_threshold, status)
+                        VALUES (:branch_id, :sku, :barcode, :category_id, :name, :supplier_id, :cost, :selling_price, 0.00, 10.00, 'active')
                     ");
                     $stmtNewProd->execute([
                         ':branch_id'    => $itemBranchId,
                         ':sku'          => $sku,
                         ':barcode'      => $barcode,
-                        ':brand_id'     => $brandId,
                         ':category_id'  => $categoryId,
                         ':name'         => $name,
                         ':supplier_id'  => $itemSupplierId,
                         ':cost'         => $cost,
-                        ':selling_price'=> $sellingPrice,
-                        ':has_expiry'   => $hasExpiry
+                        ':selling_price'=> $sellingPrice
                     ]);
 
                     $prodId = (int)$db->lastInsertId();
@@ -546,7 +493,6 @@ class BulkGRN
                     'unit_cost'     => $cost,
                     'selling_price' => $sellingPrice,
                     'line_total'    => $lineTotal,
-                    'expiry_date'   => $expiryDate,
                     'batch_number'  => $batchNumber
                 ];
             }
@@ -565,7 +511,6 @@ class BulkGRN
                 $cost = (float)($item['unit_cost'] ?? 0);
                 $sellingPrice = (float)($item['selling_price'] ?? 0);
                 $discount = trim($item['discount'] ?? '0');
-                $expiryDate = !empty($item['expiry_date']) ? trim($item['expiry_date']) : null;
                 $batchNumber = !empty($item['batch_number']) ? trim($item['batch_number']) : null;
                 $isExcluded = !empty($item['is_hidden']) || !empty($item['is_excluded']);
 
@@ -580,14 +525,10 @@ class BulkGRN
                 }
 
                 // Check product validity
-                $prod = Database::fetchOne("SELECT id, name, status, has_expiry FROM products WHERE id = :id", [':id' => $productId]);
+                $prod = Database::fetchOne("SELECT id, name, status FROM products WHERE id = :id", [':id' => $productId]);
                 if (!$prod || $prod['status'] !== 'active') {
                     $pName = $prod['name'] ?? "#$productId";
                     throw new Exception("Product '$pName' is inactive or does not exist.");
-                }
-
-                if (!empty($prod['has_expiry']) && empty($expiryDate)) {
-                    throw new Exception("Expiry Date is required for expiry-tracked product '{$prod['name']}'.");
                 }
 
                 // Calculate line total (unit_cost is already the real net discounted unit cost)
@@ -612,7 +553,6 @@ class BulkGRN
                     'unit_cost'     => $cost,
                     'selling_price' => $sellingPrice,
                     'line_total'    => $lineTotal,
-                    'expiry_date'   => $expiryDate,
                     'batch_number'  => $batchNumber
                 ];
             }
@@ -670,10 +610,10 @@ class BulkGRN
             $stmtItem = $db->prepare("
                 INSERT INTO grn_items (
                     grn_id, product_id, quantity, unit_cost, selling_price, 
-                    line_total, expiry_date, batch_number
+                    line_total, batch_number
                 ) VALUES (
                     :grn_id, :product_id, :quantity, :unit_cost, :selling_price, 
-                    :line_total, :expiry_date, :batch_number
+                    :line_total, :batch_number
                 )
             ");
 
@@ -685,7 +625,6 @@ class BulkGRN
                     ':unit_cost'     => $gi['unit_cost'],
                     ':selling_price' => $gi['selling_price'],
                     ':line_total'    => $gi['line_total'],
-                    ':expiry_date'   => $gi['expiry_date'],
                     ':batch_number'  => $gi['batch_number']
                 ]);
             }

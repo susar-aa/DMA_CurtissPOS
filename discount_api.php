@@ -271,7 +271,6 @@ try {
         case 'entities':
             // Fast lookup for categories, brands, suppliers, products, customers for select comboboxes in active branch
             $categories = Database::fetchAll("SELECT id, name FROM categories WHERE branch_id = :b AND status = 'active' AND deleted_at IS NULL ORDER BY name ASC", [':b' => $branchId]);
-            $brands     = Database::fetchAll("SELECT id, name FROM brands WHERE branch_id = :b AND status = 'active' AND deleted_at IS NULL ORDER BY name ASC", [':b' => $branchId]);
             $suppliers  = Database::fetchAll("SELECT id, name FROM suppliers WHERE branch_id = :b AND status = 'active' AND deleted_at IS NULL ORDER BY name ASC", [':b' => $branchId]);
             $products   = Database::fetchAll("SELECT id, name, COALESCE(sku, barcode, '') AS sku, barcode, selling_price FROM products WHERE branch_id = :b AND status = 'active' AND deleted_at IS NULL ORDER BY name ASC LIMIT 300", [':b' => $branchId]);
             $customers  = Database::fetchAll("SELECT id, name, phone FROM customers WHERE status = 'active' AND deleted_at IS NULL ORDER BY name ASC LIMIT 200");
@@ -280,7 +279,6 @@ try {
             echo json_encode([
                 'success'    => true,
                 'categories' => $categories,
-                'brands'     => $brands,
                 'suppliers'  => $suppliers,
                 'products'   => $products,
                 'customers'  => $customers,

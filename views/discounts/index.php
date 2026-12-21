@@ -9,7 +9,7 @@
  * - Interactive theme-matched clickable status badges (28px)
  * - Universal floating search integration (CurtissNav.enablePageSearch)
  * - Server-side pagination (25, 50, 75, 100, 500)
- * - Full target item, category, brand, supplier, and BOGO picker system
+ * - Full target item, category, supplier, and BOGO picker system
  */
 $canManageDiscounts = Auth::hasPermission('discounts.manage');
 $canDeleteDiscounts = Auth::hasPermission('discounts.delete') || $canManageDiscounts;
@@ -421,7 +421,6 @@ $canDeleteDiscounts = Auth::hasPermission('discounts.delete') || $canManageDisco
                     <option value="">All Types</option>
                     <option value="item">Item-Wise</option>
                     <option value="category">Category-Wise</option>
-                    <option value="brand">Brand-Wise</option>
                     <option value="supplier">Supplier-Wise</option>
                     <option value="quantity">Quantity Tiers</option>
                     <option value="bogo">Buy X Get Y (BOGO)</option>
@@ -527,7 +526,6 @@ $canDeleteDiscounts = Auth::hasPermission('discounts.delete') || $canManageDisco
                         <select id="ruleType" name="rule_type" class="disc-select" required onchange="handleRuleTypeChange(this.value)">
                             <option value="item">Item-Wise</option>
                             <option value="category">Category-Wise</option>
-                            <option value="brand">Brand-Wise</option>
                             <option value="supplier">Supplier-Wise</option>
                             <option value="quantity">Quantity Tiers</option>
                             <option value="bogo">Buy X Get Y (BOGO)</option>
@@ -631,15 +629,6 @@ $canDeleteDiscounts = Auth::hasPermission('discounts.delete') || $canManageDisco
                         <div id="selectedCategoryPills" style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;"></div>
                     </div>
 
-                    <!-- 3. BRAND-WISE SELECTION SECTION -->
-                    <div class="disc-form-group disc-form-full" id="sectionBrandTargets" style="display: none;">
-                        <label class="disc-label">Select Applicable Brands *</label>
-                        <select id="brandTargetSelect" class="disc-select" onchange="addBrandTarget(this.value)">
-                            <option value="">Choose brand to add...</option>
-                        </select>
-                        <div id="selectedBrandPills" style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;"></div>
-                    </div>
-
                     <!-- 4. SUPPLIER-WISE SELECTION SECTION -->
                     <div class="disc-form-group disc-form-full" id="sectionSupplierTargets" style="display: none;">
                         <label class="disc-label">Select Applicable Suppliers *</label>
@@ -739,12 +728,11 @@ let currentPage = 1;
 let currentLimit = 25;
 let currentView = 'active'; // 'active' or 'deleted'
 let currentSearchQuery = '';
-let masterEntities = { categories: [], brands: [], suppliers: [], products: [], customers: [], branches: [] };
+let masterEntities = { categories: [], suppliers: [], products: [], customers: [], branches: [] };
 
 // Target states
 let selectedItems = [];      // Array of { id, name, sku, price }
 let selectedCategories = []; // Array of { id, name }
-let selectedBrands = [];     // Array of { id, name }
 let selectedSuppliers = [];  // Array of { id, name }
 
 let searchTimeout = null;
@@ -796,15 +784,6 @@ function populateEntityDropdowns() {
         catSel.innerHTML = '<option value="">Choose category to add...</option>';
         (masterEntities.categories || []).forEach(c => {
             catSel.innerHTML += `<option value="${c.id}">${escapeHtml(c.name)}</option>`;
-        });
-    }
-
-    // Brands
-    const brandSel = document.getElementById('brandTargetSelect');
-    if (brandSel) {
-        brandSel.innerHTML = '<option value="">Choose brand to add...</option>';
-        (masterEntities.brands || []).forEach(b => {
-            brandSel.innerHTML += `<option value="${b.id}">${escapeHtml(b.name)}</option>`;
         });
     }
 
@@ -1000,7 +979,6 @@ function handleRuleTypeChange(type) {
     // Hide all target sections first
     document.getElementById('sectionItemTargets').style.display     = 'none';
     document.getElementById('sectionCategoryTargets').style.display = 'none';
-    document.getElementById('sectionBrandTargets').style.display    = 'none';
     document.getElementById('sectionSupplierTargets').style.display = 'none';
     document.getElementById('sectionBogoControls').style.display    = 'none';
     document.getElementById('groupMinSubtotal').style.display       = 'none';
@@ -1012,8 +990,6 @@ function handleRuleTypeChange(type) {
         document.getElementById('sectionItemTargets').style.display = 'block';
     } else if (type === 'category') {
         document.getElementById('sectionCategoryTargets').style.display = 'block';
-    } else if (type === 'brand') {
-        document.getElementById('sectionBrandTargets').style.display = 'block';
     } else if (type === 'supplier') {
         document.getElementById('sectionSupplierTargets').style.display = 'block';
     } else if (type === 'quantity') {
@@ -1187,38 +1163,6 @@ function renderCategoryPills() {
     container.innerHTML = html;
 }
 
-// 3. Brand Targets
-function addBrandTarget(val) {
-    const id = parseInt(val, 10);
-    if (id > 0 && !selectedBrands.some(x => x.id === id)) {
-        const br = (masterEntities.brands || []).find(x => x.id == id);
-        if (br) {
-            selectedBrands.push({ id: br.id, name: br.name });
-            renderBrandPills();
-        }
-    }
-    document.getElementById('brandTargetSelect').value = '';
-}
-
-function removeBrand(id) {
-    selectedBrands = selectedBrands.filter(x => x.id !== id);
-    renderBrandPills();
-}
-
-function renderBrandPills() {
-    const container = document.getElementById('selectedBrandPills');
-    let html = '';
-    selectedBrands.forEach(b => {
-        html += `
-            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: #e2e8f0; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #0f172a;">
-                ${escapeHtml(b.name)}
-                <span onclick="removeBrand(${b.id})" style="cursor: pointer; color: #dc2626; font-weight: 800; margin-left: 4px;">&times;</span>
-            </span>
-        `;
-    });
-    container.innerHTML = html;
-}
-
 // 4. Supplier Targets
 function addSupplierTarget(val) {
     const id = parseInt(val, 10);
@@ -1357,12 +1301,10 @@ function openNewRuleModal() {
     
     selectedItems = [];
     selectedCategories = [];
-    selectedBrands = [];
     selectedSuppliers = [];
 
     renderSelectedItems();
     renderCategoryPills();
-    renderBrandPills();
     renderSupplierPills();
     clearPaymentDiscountRows();
 
@@ -1402,11 +1344,6 @@ function submitRuleForm() {
         document.getElementById('catTargetSelect').focus();
         return;
     }
-    if (type === 'brand' && selectedBrands.length === 0) {
-        alert('Please select at least one applicable brand.');
-        document.getElementById('brandTargetSelect').focus();
-        return;
-    }
     if (type === 'supplier' && selectedSuppliers.length === 0) {
         alert('Please select at least one applicable supplier.');
         document.getElementById('supplierTargetSelect').focus();
@@ -1426,9 +1363,6 @@ function submitRuleForm() {
     } else if (type === 'category') {
         fd.append('target_type', 'category');
         selectedCategories.forEach(c => fd.append('target_ids[]', c.id));
-    } else if (type === 'brand') {
-        fd.append('target_type', 'brand');
-        selectedBrands.forEach(b => fd.append('target_ids[]', b.id));
     } else if (type === 'supplier') {
         fd.append('target_type', 'supplier');
         selectedSuppliers.forEach(s => fd.append('target_ids[]', s.id));
@@ -1521,7 +1455,6 @@ function editRule(id) {
             // Populate Targets
             selectedItems = [];
             selectedCategories = [];
-            selectedBrands = [];
             selectedSuppliers = [];
 
             if (r.targets && r.targets.length > 0) {
@@ -1539,8 +1472,6 @@ function editRule(id) {
                         });
                     } else if (t.target_type === 'category') {
                         selectedCategories.push({ id: tid, name: t.target_name || `Category #${tid}` });
-                    } else if (t.target_type === 'brand') {
-                        selectedBrands.push({ id: tid, name: t.target_name || `Brand #${tid}` });
                     } else if (t.target_type === 'supplier') {
                         selectedSuppliers.push({ id: tid, name: t.target_name || `Supplier #${tid}` });
                     }
@@ -1554,7 +1485,6 @@ function editRule(id) {
 
             renderSelectedItems();
             renderCategoryPills();
-            renderBrandPills();
             renderSupplierPills();
             renderPaymentDiscountRows(r.payment_discounts || []);
 

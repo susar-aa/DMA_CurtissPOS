@@ -638,17 +638,17 @@
                     Ignore blank cells when updating existing products
                 </label>
                 <span class="imp-opt-desc">
-                    Default ON. Prevents erasing existing Supplier, Brand, or Cost values if optional spreadsheet cell is blank.
+                    Default ON. Prevents erasing existing Supplier, Category, or Cost values if optional spreadsheet cell is blank.
                 </span>
             </div>
 
             <div class="imp-opt-box">
                 <label class="imp-opt-label">
                     <input type="checkbox" name="auto_create_masters" id="auto_create_masters" value="1" checked style="accent-color:#0f172a;width:15px;height:15px;">
-                    Automatically create missing Brands, Categories & Suppliers
+                    Automatically create missing Categories & Suppliers
                 </label>
                 <span class="imp-opt-desc">
-                    If an imported Brand, Category or Supplier does not exist, automatically register it instead of failing the row.
+                    If an imported Category or Supplier does not exist, automatically register it instead of failing the row.
                 </span>
             </div>
         </div>
@@ -770,7 +770,6 @@
                         <th style="width: 170px;">Detected Issues</th>
                         <th style="width: 160px;">Barcode *</th>
                         <th style="min-width: 170px;">Product Name *</th>
-                        <th style="width: 120px;">Brand</th>
                         <th style="width: 120px;">Category</th>
                         <th style="width: 95px;">Cost (LKR)</th>
                         <th style="width: 105px;">Selling (LKR)</th>
@@ -801,7 +800,6 @@
                         <th style="width: 85px;">Action</th>
                         <th style="width: 140px;">Barcode</th>
                         <th>Product Name</th>
-                        <th style="width: 120px;">Brand</th>
                         <th style="width: 120px;">Category</th>
                         <th style="width: 95px;">Cost (LKR)</th>
                         <th style="width: 105px;">Selling (LKR)</th>
@@ -828,7 +826,6 @@
 </div>
 
 <!-- Datalists for Master Autocomplete -->
-<datalist id="brandDatalist"></datalist>
 <datalist id="categoryDatalist"></datalist>
 <datalist id="supplierDatalist"></datalist>
 
@@ -861,7 +858,7 @@ let issueItems = [];
 let validItems = [];
 let rowOverrides = {};
 let excludedIndices = [];
-let availableMasters = { brands: [], categories: [], suppliers: [] };
+let availableMasters = { categories: [], suppliers: [] };
 let progressTimer = null;
 
 function cleanNumberForInput(val) {
@@ -980,8 +977,7 @@ function renderPreviewResult(data) {
     excludedIndices = [];
 
     // Populate Master Datalists
-    availableMasters = data.available_masters || { brands: [], categories: [], suppliers: [] };
-    populateDatalist('brandDatalist', availableMasters.brands || []);
+    availableMasters = data.available_masters || { categories: [], suppliers: [] };
     populateDatalist('categoryDatalist', availableMasters.categories || []);
     populateDatalist('supplierDatalist', availableMasters.suppliers || []);
 
@@ -1118,9 +1114,6 @@ function renderIssuesTable() {
                 <input type="text" id="iss-name-${item.row_idx}" class="imp-cell-input ${hasNameIssue ? 'input-has-error' : ''}" value="${escapeHtml(item.name || '')}" placeholder="Product Name" oninput="clearInputError(this)">
             </td>
             <td>
-                <input type="text" id="iss-brand-${item.row_idx}" list="brandDatalist" class="imp-cell-input" value="${escapeHtml(item.brand || '')}" placeholder="Brand">
-            </td>
-            <td>
                 <input type="text" id="iss-category-${item.row_idx}" list="categoryDatalist" class="imp-cell-input" value="${escapeHtml(item.category || '')}" placeholder="Category">
             </td>
             <td>
@@ -1175,7 +1168,6 @@ function renderValidTable() {
             <td>${badgeHtml}</td>
             <td><span class="imp-code">${escapeHtml(item.barcode || '')}</span></td>
             <td style="font-weight:700;">${escapeHtml(item.name || '')}</td>
-            <td>${escapeHtml(item.brand || '-')}</td>
             <td>${escapeHtml(item.category || '-')}</td>
             <td style="font-weight:600;">${costFmt}</td>
             <td style="font-weight:700; color:#16a34a;">${priceFmt}</td>
@@ -1231,7 +1223,6 @@ function fixSingleIssueRow(rowIdx) {
 
     const bInput = document.getElementById(`iss-barcode-${rowIdx}`);
     const nInput = document.getElementById(`iss-name-${rowIdx}`);
-    const brInput = document.getElementById(`iss-brand-${rowIdx}`);
     const catInput = document.getElementById(`iss-category-${rowIdx}`);
     const cInput = document.getElementById(`iss-cost-${rowIdx}`);
     const pInput = document.getElementById(`iss-price-${rowIdx}`);
@@ -1240,7 +1231,6 @@ function fixSingleIssueRow(rowIdx) {
     const rawBarcode = bInput ? bInput.value.trim() : '';
     const rawSku     = rawBarcode;
     const rawName    = nInput ? nInput.value.trim() : '';
-    const rawBrand   = brInput ? brInput.value.trim() : '';
     const rawCategory= catInput ? catInput.value.trim() : '';
     const rawCost    = cInput ? cInput.value.trim() : '';
     const rawPrice   = pInput ? pInput.value.trim() : '';
@@ -1300,7 +1290,6 @@ function fixSingleIssueRow(rowIdx) {
         sku: rawSku,
         barcode: rawBarcode,
         name: rawName,
-        brand: rawBrand,
         category: rawCategory,
         cost: rawCost,
         selling_price: rawPrice,
@@ -1323,7 +1312,6 @@ function fixSingleIssueRow(rowIdx) {
         sku: rawSku,
         barcode: rawBarcode,
         name: rawName,
-        brand: rawBrand,
         category: rawCategory,
         supplier: rawSupplier,
         cost: rawCost,
@@ -1407,7 +1395,6 @@ function revalidateAllIssues() {
     rowsToTest.forEach(item => {
         const bInput = document.getElementById(`iss-barcode-${item.row_idx}`);
         const nInput = document.getElementById(`iss-name-${item.row_idx}`);
-        const brInput = document.getElementById(`iss-brand-${item.row_idx}`);
         const catInput = document.getElementById(`iss-category-${item.row_idx}`);
         const cInput = document.getElementById(`iss-cost-${item.row_idx}`);
         const pInput = document.getElementById(`iss-price-${item.row_idx}`);
@@ -1416,7 +1403,6 @@ function revalidateAllIssues() {
         const rawBarcode = bInput ? bInput.value.trim() : '';
         const rawSku     = rawBarcode;
         const rawName    = nInput ? nInput.value.trim() : '';
-        const rawBrand   = brInput ? brInput.value.trim() : '';
         const rawCategory= catInput ? catInput.value.trim() : '';
         const rawCost    = cInput ? cInput.value.trim() : '';
         const rawPrice   = pInput ? pInput.value.trim() : '';
@@ -1435,7 +1421,6 @@ function revalidateAllIssues() {
             sku: rawSku,
             barcode: rawBarcode,
             name: rawName,
-            brand: rawBrand,
             category: rawCategory,
             cost: rawCost,
             selling_price: rawPrice,
@@ -1454,7 +1439,6 @@ function revalidateAllIssues() {
             sku: rawSku,
             barcode: rawBarcode,
             name: rawName,
-            brand: rawBrand,
             category: rawCategory,
             supplier: rawSupplier,
             cost: rawCost,

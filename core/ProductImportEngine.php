@@ -8,7 +8,7 @@
  *  - Field Mapping Interface with standard Curtiss template auto-matching
  *  - Blank Cell Protection ('ignore_blank_cells' default = true)
  *  - Stock Safety Rule: Opening Stock ONLY initializes NEW products; existing live stock is NEVER overwritten
- *  - Auto Master Creation: Optional auto-creation of missing Brand/Category/Supplier
+ *  - Auto Master Creation: Optional auto-creation of missing Category/Supplier
  *  - Import History Batch Audit (`product_import_batches`)
  */
 
@@ -16,7 +16,6 @@ require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/Logger.php';
 require_once __DIR__ . '/Audit.php';
 require_once __DIR__ . '/Product.php';
-require_once __DIR__ . '/Brand.php';
 require_once __DIR__ . '/Category.php';
 require_once __DIR__ . '/Supplier.php';
 
@@ -28,8 +27,7 @@ class ProductImportEngine
     public static function getStandardTemplateHeaders(): array
     {
         return [
-            'Barcode',
-            'Brand',
+            'barcode',
             'Category',
             'Product Name',
             'Supplier',
@@ -343,7 +341,6 @@ class ProductImportEngine
     {
         $mapping = [
             'barcode'             => -1,
-            'brand'               => -1,
             'category'            => -1,
             'name'                => -1,
             'supplier'            => -1,
@@ -358,8 +355,6 @@ class ProductImportEngine
             $clean = strtolower(trim($h));
             if ($clean === 'barcode' || $clean === 'ean' || $clean === 'upc' || $clean === 'sku' || $clean === 'item_code' || $clean === 'code') {
                 $mapping['barcode'] = $idx;
-            } elseif ($clean === 'brand' || $clean === 'brand_name') {
-                $mapping['brand'] = $idx;
             } elseif ($clean === 'category' || $clean === 'category_name') {
                 $mapping['category'] = $idx;
             } elseif ($clean === 'product name' || $clean === 'name' || $clean === 'product_name' || $clean === 'item_name') {
@@ -412,7 +407,7 @@ class ProductImportEngine
         // Pre-fetch existing products by Barcode and SKU with current stock in active branch
         $existingBarcodeMap = [];
         $stmtBarcodes = $db->prepare("
-            SELECT p.id, p.barcode, p.sku, p.name, p.cost, p.selling_price, p.brand_id, p.category_id, p.supplier_id, p.status,
+            SELECT p.id, p.barcode, p.sku, p.name, p.cost, p.selling_price, p.category_id, p.supplier_id, p.status,
                    COALESCE(bi.quantity, 0.00) AS current_stock
             FROM products p
             LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id1
@@ -428,13 +423,7 @@ class ProductImportEngine
             }
         }
 
-        // Pre-fetch Master Lookups (Brand, Category, Supplier) for active branch
-        $masterBrandNames = [];
-        $brandMap = [];
-        foreach (Brand::all(true, $branchId) as $b) {
-            $masterBrandNames[] = $b['name'];
-            $brandMap[strtolower(trim($b['name']))] = (int)$b['id'];
-        }
+        // Pre-fetch Master Lookups (Category, Supplier) for active branch
 
         $masterCategoryNames = [];
         $categoryMap = [];
@@ -470,7 +459,6 @@ class ProductImportEngine
             $rawBarcode = isset($mapping['barcode']) && isset($row[$mapping['barcode']]) ? trim((string)$row[$mapping['barcode']]) : '';
             $rawSku     = $rawBarcode; // Keep rawSku identical to barcode for DB compatibility
 
-            $rawBrand      = isset($mapping['brand']) && isset($row[$mapping['brand']]) ? trim((string)$row[$mapping['brand']]) : '';
             $rawCategory   = isset($mapping['category']) && isset($row[$mapping['category']]) ? trim((string)$row[$mapping['category']]) : '';
             $rawName       = isset($mapping['name']) && isset($row[$mapping['name']]) ? trim((string)$row[$mapping['name']]) : '';
             $rawSupplier   = isset($mapping['supplier']) && isset($row[$mapping['supplier']]) ? trim((string)$row[$mapping['supplier']]) : '';
@@ -750,13 +738,6 @@ class ProductImportEngine
             }
 
             // Master lookups validation when auto_create_masters is disabled
-            if (!empty($rawBrand) && !isset($brandMap[strtolower($rawBrand)]) && !$autoCreateMasters) {
-                $rowIssues[] = [
-                    'field'   => 'brand',
-                    'type'    => 'unknown_master',
-                    'message' => "Unknown Brand '{$rawBrand}'. Enable auto-create or select an existing brand."
-                ];
-            }
             if (!empty($rawCategory) && !isset($categoryMap[strtolower($rawCategory)]) && !$autoCreateMasters) {
                 $rowIssues[] = [
                     'field'   => 'category',
@@ -923,7 +904,6 @@ class ProductImportEngine
             'items'             => array_slice(array_merge($validItems, $issueItems), 0, 100),
             'errors'            => $allErrors,
             'available_masters' => [
-                'brands'     => $masterBrandNames,
                 'categories' => $masterCategoryNames,
                 'suppliers'  => $masterSupplierNames
             ]
@@ -961,11 +941,6 @@ class ProductImportEngine
             $batchNo = strtoupper(str_replace(' ', '', $batchNo));
 
             // Load Lookups for active branch
-            $brandMap = [];
-            foreach (Brand::all(true, $branchId) as $b) {
-                $brandMap[strtolower(trim($b['name']))] = (int)$b['id'];
-            }
-
             $categoryMap = [];
             foreach (Category::all(true, $branchId) as $c) {
                 $categoryMap[strtolower(trim($c['name']))] = (int)$c['id'];
@@ -1047,25 +1022,6 @@ class ProductImportEngine
 
                 // ── CASE 1: PRIMARY PRODUCT OCCURRENCE ──
                 if ($isFirstInBatch) {
-                    // Resolve Brand ID
-                    $brandId = 0;
-                    if (!empty($rawBrand)) {
-                        $lowerB = strtolower($rawBrand);
-                        if (isset($brandMap[$lowerB])) {
-                            $brandId = $brandMap[$lowerB];
-                        } elseif ($autoCreateMasters) {
-                            $bRes = Brand::create($rawBrand, 'active', $branchId);
-                            if ($bRes['success']) {
-                                $brandId = (int)$bRes['id'];
-                                $brandMap[$lowerB] = $brandId;
-                            }
-                        }
-                    }
-                    if ($brandId <= 0) {
-                        $firstB = Brand::all(true, $branchId);
-                        $brandId = !empty($firstB) ? (int)$firstB[0]['id'] : 1;
-                    }
-
                     // Resolve Category ID
                     $categoryId = 0;
                     if (!empty($rawCategory)) {
@@ -1120,7 +1076,6 @@ class ProductImportEngine
                         $upCost       = ($ignoreBlank && $rawCost === '') ? (float)$existingProduct['cost'] : $cleanCost;
                         $upSelling    = ($ignoreBlank && $rawSelling === '') ? (float)$existingProduct['selling_price'] : $cleanSelling;
                         $upThreshold  = ($ignoreBlank && $rawThreshold === '') ? (float)$existingProduct['low_stock_threshold'] : (self::parseCleanNumber($rawThreshold) ?? 10.00);
-                        $upBrandId    = ($ignoreBlank && empty($rawBrand)) ? (int)$existingProduct['brand_id'] : $brandId;
                         $upCategoryId = ($ignoreBlank && empty($rawCategory)) ? (int)$existingProduct['category_id'] : $categoryId;
                         $upSupplierId = ($ignoreBlank && empty($rawSupplier)) ? (int)$existingProduct['supplier_id'] : $supplierId;
                         $upStatus     = ($ignoreBlank && empty($rawStatus)) ? $existingProduct['status'] : ($rawStatus === 'inactive' ? 'inactive' : 'active');
@@ -1128,7 +1083,6 @@ class ProductImportEngine
                         $upData = [
                             'barcode'             => $upBarcode,
                             'sku'                 => $upBarcode,
-                            'brand_id'            => $upBrandId,
                             'category_id'         => $upCategoryId,
                             'name'                => $upName,
                             'supplier_id'         => $upSupplierId,
@@ -1179,7 +1133,6 @@ class ProductImportEngine
                         $newData = [
                             'barcode'             => $rawBarcode,
                             'sku'                 => $rawBarcode,
-                            'brand_id'            => $brandId,
                             'category_id'         => $categoryId,
                             'name'                => $rawName ?: ('Product ' . $rawBarcode),
                             'supplier_id'         => $supplierId,

@@ -1005,7 +1005,6 @@ function downloadBulkGrnTemplate() {
     const headers = [
         'Barcode',
         'Product Name',
-        'Brand',
         'Category',
         'Quantity',
         'Cost Price',
@@ -1013,14 +1012,13 @@ function downloadBulkGrnTemplate() {
         'Margin (%)',
         'Selling Price',
         'Total',
-        'Expiry Date',
         'Batch Number'
     ];
 
     const sampleRows = [
-        ['56458849546', 'Cotton Baby Romper', 'Cotton Kids', 'Rompers', 10, 500.00, 0, 100.00, 1000.00, 5000.00, '2027-12-31', 'BATCH-001'],
-        ['AC426', 'Cashier Toy Set 12pc', 'Toy World', 'Toys', 5, 400.00, 10, 50.00, 540.00, 1800.00, '', 'BATCH-002'],
-        ['', '', '', '', '', '', '', '', '', '', '', '']
+        ['56458849546', 'Alternator 12V 90A', 'Alternators', 10, 5000.00, 0, 20.00, 6000.00, 50000.00, 'BATCH-001'],
+        ['AC426', 'Starter Relay 24V', 'Relays', 5, 400.00, 10, 50.00, 540.00, 1800.00, 'BATCH-002'],
+        ['', '', '', '', '', '', '', '', '', '']
     ];
 
     const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
@@ -1028,7 +1026,6 @@ function downloadBulkGrnTemplate() {
     ws['!cols'] = [
         { wch: 18 }, // Barcode
         { wch: 32 }, // Product Name
-        { wch: 16 }, // Brand
         { wch: 16 }, // Category
         { wch: 10 }, // Quantity
         { wch: 14 }, // Cost Price
@@ -1036,7 +1033,6 @@ function downloadBulkGrnTemplate() {
         { wch: 12 }, // Margin (%)
         { wch: 14 }, // Selling Price
         { wch: 14 }, // Total
-        { wch: 14 }, // Expiry Date
         { wch: 16 }  // Batch Number
     ];
 

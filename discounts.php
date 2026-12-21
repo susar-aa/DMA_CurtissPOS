@@ -22,7 +22,6 @@ $branchId = (int)($_SESSION['branch_id'] ?? $_SESSION['active_branch_id'] ?? 1);
 
 // Master reference lists for quick selection
 $categories = Database::fetchAll("SELECT id, name FROM categories WHERE status = 'active' AND deleted_at IS NULL ORDER BY name ASC");
-$brands     = Database::fetchAll("SELECT id, name FROM brands WHERE status = 'active' AND deleted_at IS NULL ORDER BY name ASC");
 $suppliers  = Database::fetchAll("SELECT id, name FROM suppliers WHERE status = 'active' AND deleted_at IS NULL ORDER BY name ASC");
 $branches   = Database::fetchAll("SELECT id, name FROM branches WHERE status = 'active' ORDER BY id ASC");
 $products   = Database::fetchAll("SELECT id, name, COALESCE(sku, barcode, '') AS sku, barcode, selling_price FROM products WHERE status = 'active' AND deleted_at IS NULL ORDER BY name ASC LIMIT 300");
@@ -33,7 +32,6 @@ View::render('discounts/index', [
     'userId'     => $userId,
     'branchId'   => $branchId,
     'categories' => $categories,
-    'brands'     => $brands,
     'suppliers'  => $suppliers,
     'branches'   => $branches,
     'products'   => $products,

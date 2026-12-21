@@ -15,7 +15,6 @@ $branchId = (int)($_SESSION['branch_id'] ?? $_SESSION['active_branch_id'] ?? 1);
 $selectedIds = $_GET['ids'] ?? '';
 $filters = [
     'search'      => trim($_GET['search'] ?? ''),
-    'brand_id'    => (int)($_GET['brand_id'] ?? 0),
     'category_id' => (int)($_GET['category_id'] ?? 0),
     'supplier_id' => (int)($_GET['supplier_id'] ?? 0),
     'status'      => trim($_GET['status'] ?? ''),
@@ -28,10 +27,9 @@ if (!empty($selectedIds)) {
     if (!empty($idsArr)) {
         $inSql = implode(',', $idsArr);
         $products = Database::fetchAll("
-            SELECT p.id, p.barcode, b.name AS brand_name, c.name AS category_name,
+            SELECT p.id, p.barcode, c.name AS category_name,
                    p.name, s.name AS supplier_name, p.cost, p.selling_price, p.opening_stock, p.low_stock_threshold, p.status, p.created_at
             FROM products p
-            LEFT JOIN brands b ON p.brand_id = b.id
             LEFT JOIN categories c ON p.category_id = c.id
             LEFT JOIN suppliers s ON p.supplier_id = s.id
             WHERE p.id IN ($inSql) AND p.branch_id = :branch_id AND p.deleted_at IS NULL
@@ -57,7 +55,6 @@ $output = fopen('php://output', 'w');
 // Headers
 fputcsv($output, [
     'Barcode',
-    'Brand',
     'Category',
     'Product Name',
     'Supplier',
@@ -107,7 +104,6 @@ foreach ($products as $p) {
 
             fputcsv($output, [
                 $barcodeFormatted,
-                $p['brand_name'] ?? 'Unassigned',
                 $p['category_name'] ?? 'Uncategorized',
                 $p['name'],
                 $p['supplier_name'] ?? 'No Supplier',
@@ -128,7 +124,6 @@ foreach ($products as $p) {
 
         fputcsv($output, [
             $barcodeFormatted,
-            $p['brand_name'] ?? 'Unassigned',
             $p['category_name'] ?? 'Uncategorized',
             $p['name'],
             $p['supplier_name'] ?? 'No Supplier',

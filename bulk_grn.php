@@ -11,7 +11,6 @@ require_once __DIR__ . '/core/BulkGRN.php';
 require_once __DIR__ . '/core/GRN.php';
 require_once __DIR__ . '/core/Supplier.php';
 require_once __DIR__ . '/core/Product.php';
-require_once __DIR__ . '/core/Brand.php';
 require_once __DIR__ . '/core/Category.php';
 require_once __DIR__ . '/core/Banking.php';
 
@@ -61,7 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $suppliers = Supplier::all(true, null, $activeBranchId);
-$brands = Brand::all(true, $activeBranchId);
 $categories = Category::all(true, $activeBranchId);
 $bankAccounts = Banking::getBankAccounts($activeBranchId);
 $branches = Database::fetchAll("SELECT id, name, code FROM branches WHERE status = 'active' AND deleted_at IS NULL ORDER BY id ASC");
@@ -72,7 +70,6 @@ $nextGrnNumber = 'GRN-' . date('Ym') . '-' . sprintf('%04d', $nextId);
 
 View::render('purchasing/bulk_grn_form', [
     'suppliers'        => $suppliers,
-    'brands'           => $brands,
     'categories'       => $categories,
     'branches'         => $branches,
     'bankAccounts'     => $bankAccounts,

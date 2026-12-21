@@ -149,10 +149,20 @@
         <div class="code-box"><?php
             $logSnippet = "";
             if (file_exists($logPath) && is_readable($logPath)) {
-                $lines = file($logPath);
-                $slice = array_slice($lines, -40);
-                $logSnippet = implode("", $slice);
-                echo htmlspecialchars($logSnippet);
+                $fp = @fopen($logPath, 'rb');
+                if ($fp) {
+                    $size = filesize($logPath);
+                    $readBytes = min($size, 32768);
+                    if ($readBytes > 0) {
+                        fseek($fp, -$readBytes, SEEK_END);
+                        $chunk = fread($fp, $readBytes);
+                        $lines = explode("\n", $chunk);
+                        $slice = array_slice($lines, -40);
+                        $logSnippet = implode("\n", $slice);
+                    }
+                    fclose($fp);
+                }
+                echo htmlspecialchars($logSnippet !== "" ? $logSnippet : "Log file is empty: " . $logPath);
             } else {
                 $logSnippet = "Log file not accessible or empty: " . $logPath;
                 echo htmlspecialchars($logSnippet);

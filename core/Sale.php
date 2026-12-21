@@ -131,7 +131,7 @@ class Sale
     public static function getOrCreateDefaultProductLot(int $productId, int $branchId): array
     {
         $existing = Database::fetchOne("
-            SELECT id, lot_number, product_id, branch_id, cost, selling_price, remaining_quantity, expiry_date, batch_number, status
+            SELECT id, lot_number, product_id, branch_id, cost, selling_price, remaining_quantity, batch_number, status
             FROM product_lots 
             WHERE product_id = :pid AND branch_id = :bid
             ORDER BY (remaining_quantity > 0) DESC, (status = 'active') DESC, id DESC
@@ -174,7 +174,6 @@ class Sale
             'cost'               => $cost,
             'selling_price'      => $price,
             'remaining_quantity' => 0.00,
-            'expiry_date'        => null,
             'batch_number'       => null,
             'status'             => 'active'
         ];
@@ -195,17 +194,13 @@ class Sale
                     cost,
                     selling_price,
                     remaining_quantity,
-                    expiry_date,
                     batch_number
                 FROM product_lots
                 WHERE product_id = :product_id 
                   AND branch_id = :branch_id 
                   AND status IN ('active', 'depleted')
-                  AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE())
                 ORDER BY 
                   (remaining_quantity > 0) DESC,
-                  CASE WHEN expiry_date IS NOT NULL THEN 0 ELSE 1 END ASC,
-                  expiry_date ASC,
                   id DESC
             ", [':product_id' => $productId, ':branch_id' => $branchId]);
 
@@ -219,7 +214,6 @@ class Sale
                     'cost'               => (float)$defaultLot['cost'],
                     'selling_price'      => (float)$defaultLot['selling_price'],
                     'remaining_quantity' => (float)$defaultLot['remaining_quantity'],
-                    'expiry_date'        => null,
                     'batch_number'       => null
                 ];
             }
@@ -259,14 +253,13 @@ class Sale
                 p.barcode LIKE :q1 OR 
                 p.sku LIKE :q2 OR 
                 p.name LIKE :q3 OR 
-                b.name LIKE :q4 OR 
-                c.name LIKE :q5 OR 
-                CAST(p.selling_price AS CHAR) LIKE :q6 OR 
-                CONCAT('LKR ', FORMAT(p.selling_price, 2)) LIKE :q7 OR 
-                CONCAT('Rs. ', FORMAT(p.selling_price, 2)) LIKE :q8
+                c.name LIKE :q4 OR 
+                CAST(p.selling_price AS CHAR) LIKE :q5 OR 
+                CONCAT('LKR ', FORMAT(p.selling_price, 2)) LIKE :q6 OR 
+                CONCAT('Rs. ', FORMAT(p.selling_price, 2)) LIKE :q7
             )";
             $term = '%' . $query . '%';
-            for ($i = 1; $i <= 8; $i++) {
+            for ($i = 1; $i <= 7; $i++) {
                 $params[":q{$i}"] = $term;
             }
 
@@ -281,17 +274,13 @@ class Sale
                     p.name AS product_name,
                     p.cost AS default_cost,
                     p.selling_price AS default_price,
-                    p.has_expiry,
-                    MAX(b.name) AS brand_name,
                     MAX(c.name) AS category_name,
                     COALESCE(MAX(bi.quantity), 0.00) AS total_branch_stock
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id
                 LEFT JOIN product_lots pl ON p.id = pl.product_id AND pl.branch_id = :branch_id_lots 
                      AND pl.status IN ('active', 'depleted') 
-                     AND (pl.expiry_date IS NULL OR pl.expiry_date >= CURRENT_DATE())
                 WHERE $whereSql
                 GROUP BY p.id
                 $havingSql
@@ -316,17 +305,13 @@ class Sale
                         cost,
                         selling_price,
                         remaining_quantity,
-                        expiry_date,
                         batch_number
                     FROM product_lots
                     WHERE product_id IN ($inSql) 
                       AND branch_id = :branch_id 
                       AND status IN ('active', 'depleted')
-                      AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE())
                     ORDER BY 
                       (remaining_quantity > 0) DESC,
-                      CASE WHEN expiry_date IS NOT NULL THEN 0 ELSE 1 END ASC,
-                      expiry_date ASC,
                       id DESC
                 ", [':branch_id' => $branchId]);
 
@@ -343,7 +328,7 @@ class Sale
                 $prod['active_lots_count'] = count($lots);
                 $prod['auto_selected_lot'] = (count($lots) === 1) ? $lots[0] : null;
 
-                // Accurately sum total available stock across all active non-expired lots
+                // Accurately sum total available stock across all active lots
                 if (!empty($lots)) {
                     $totalLotStock = 0.0;
                     foreach ($lots as $lot) {
@@ -360,7 +345,6 @@ class Sale
                         'cost'               => (float)($prod['default_cost'] ?? 0),
                         'selling_price'      => (float)($prod['default_price'] ?? 0),
                         'remaining_quantity' => 0.00,
-                        'expiry_date'        => null,
                         'batch_number'       => null
                     ];
                 }
@@ -393,13 +377,12 @@ class Sale
             } else {
                 $catId = (int)$gcCat['id'];
             }
-            $brandId = (int)(Database::fetchOne("SELECT id FROM brands WHERE branch_id = :b ORDER BY id ASC LIMIT 1", [':b' => $branchId])['id'] ?? 1);
             $suppId  = (int)(Database::fetchOne("SELECT id FROM suppliers WHERE branch_id = :b ORDER BY id ASC LIMIT 1", [':b' => $branchId])['id'] ?? 1);
 
             Database::execute("
-                INSERT INTO products (branch_id, barcode, sku, brand_id, category_id, name, supplier_id, cost, selling_price, opening_stock, low_stock_threshold, has_expiry, status)
-                VALUES (:branch_id, 'SYS-GIFTCARD', 'SYS-GIFTCARD', :b, :c, 'Gift Voucher', :s, 0.00, 0.00, 999999.00, 0.00, 0, 'active')
-            ", [':branch_id' => $branchId, ':b' => $brandId, ':c' => $catId, ':s' => $suppId]);
+                INSERT INTO products (branch_id, barcode, sku, category_id, name, supplier_id, cost, selling_price, opening_stock, low_stock_threshold, status)
+                VALUES (:branch_id, 'SYS-GIFTCARD', 'SYS-GIFTCARD', :c, 'Gift Voucher', :s, 0.00, 0.00, 999999.00, 0.00, 'active')
+            ", [':branch_id' => $branchId, ':c' => $catId, ':s' => $suppId]);
 
             $prodId = (int)Database::lastInsertId();
             $prod = Database::fetchOne("SELECT id, name, sku, barcode FROM products WHERE id = :id", [':id' => $prodId]);
@@ -1418,7 +1401,7 @@ class Sale
             if (!empty($lotIds)) {
                 $inSql = implode(',', array_map('intval', $lotIds));
                 $lotsRows = Database::fetchAll("
-                    SELECT id, cost, remaining_quantity, expiry_date 
+                    SELECT id, cost, remaining_quantity 
                     FROM product_lots 
                     WHERE id IN ($inSql) AND branch_id = :branch_id AND status = 'active'
                 ", [':branch_id' => $branchId]);
@@ -1469,14 +1452,6 @@ class Sale
                         $lotId = (int)$defaultLot['id'];
                         $lot = $defaultLot;
                         $lotsById[$lotId] = $lot;
-                    }
-
-                    if (!empty($lot['expiry_date']) && $lot['expiry_date'] < date('Y-m-d')) {
-                        $db->rollBack();
-                        return [
-                            'success' => false, 
-                            'message' => "Selected lot for product ID {$productId} expired on {$lot['expiry_date']} and cannot be sold."
-                        ];
                     }
 
                     $unitCost = (float)$lot['cost'];
@@ -2114,7 +2089,7 @@ class Sale
                 }
 
                 $lot = Database::fetchOne("
-                    SELECT id, remaining_quantity, expiry_date 
+                    SELECT id, remaining_quantity 
                     FROM product_lots 
                     WHERE id = :lot_id AND branch_id = :branch_id FOR UPDATE
                 ", [':lot_id' => $lotId, ':branch_id' => $branchId]);
@@ -2123,15 +2098,10 @@ class Sale
                     $defaultLot = self::getOrCreateDefaultProductLot($productId, $branchId);
                     $lotId = (int)$defaultLot['id'];
                     $lot = Database::fetchOne("
-                        SELECT id, remaining_quantity, expiry_date 
+                        SELECT id, remaining_quantity 
                         FROM product_lots 
                         WHERE id = :lot_id FOR UPDATE
                     ", [':lot_id' => $lotId]);
-                }
-
-                if (!empty($lot['expiry_date']) && $lot['expiry_date'] < date('Y-m-d')) {
-                    if ($db->inTransaction()) $db->rollBack();
-                    return ['success' => false, 'message' => "Stock lot #{$lotId} for product #{$productId} expired on {$lot['expiry_date']}. Expired stock cannot be sold."];
                 }
 
                 // Deduct Product Lot Stock (allows negative balance)
@@ -2813,8 +2783,7 @@ class Sale
                     COALESCE(p.name, CONCAT('Product #', si.product_id)) AS product_name,
                     COALESCE(p.sku, '—') AS sku,
                     COALESCE(p.barcode, '—') AS barcode,
-                    l.lot_number,
-                    l.expiry_date
+                    l.lot_number
                 FROM sale_items si
                 LEFT JOIN products p ON si.product_id = p.id
                 LEFT JOIN product_lots l ON si.lot_id = l.id

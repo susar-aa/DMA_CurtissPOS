@@ -556,25 +556,18 @@ class AdvancedInventory
                        ->execute([':d_prod' => $destProductId, ':id' => $item['id']]);
                 }
 
-                // 1. Fetch Source Lot to preserve lot number identity, expiry date & batch number
-                $srcLot = Database::fetchOne("SELECT lot_number, expiry_date, batch_number FROM product_lots WHERE id = :id", [':id' => $srcLotId]);
+                // 1. Fetch Source Lot to preserve lot number identity & batch number
+                $srcLot = Database::fetchOne("SELECT lot_number, batch_number FROM product_lots WHERE id = :id", [':id' => $srcLotId]);
                 $lotNum = ($srcLot['lot_number'] ?? 'LOT') . '-TRF' . $toBranchId;
-                $expiryDate = !empty($srcLot['expiry_date']) ? $srcLot['expiry_date'] : null;
                 $batchNumber = !empty($srcLot['batch_number']) ? $srcLot['batch_number'] : null;
 
-                // 2. Create or find Destination Lot preserving exact cost, price, expiry date and batch
+                // 2. Create or find Destination Lot preserving exact cost, price, and batch
                 $destLotId = null;
                 $lotCheckSql = "
                     SELECT id, remaining_quantity FROM product_lots
                     WHERE branch_id = :b AND product_id = :p AND cost = :cost AND selling_price = :price AND status = 'active'
                 ";
                 $lotCheckParams = [':b' => $toBranchId, ':p' => $destProductId, ':cost' => $cost, ':price' => $price];
-                if ($expiryDate !== null) {
-                    $lotCheckSql .= " AND expiry_date = :expiry_date";
-                    $lotCheckParams[':expiry_date'] = $expiryDate;
-                } else {
-                    $lotCheckSql .= " AND expiry_date IS NULL";
-                }
                 if ($batchNumber !== null) {
                     $lotCheckSql .= " AND batch_number = :batch_number";
                     $lotCheckParams[':batch_number'] = $batchNumber;
@@ -592,8 +585,8 @@ class AdvancedInventory
                        ->execute([':rem' => $newRem, ':id' => $destLotId]);
                 } else {
                     $stmtL = $db->prepare("
-                        INSERT INTO product_lots (lot_number, product_id, branch_id, cost, selling_price, initial_quantity, remaining_quantity, status, expiry_date, batch_number, source_type, source_id)
-                        VALUES (:lot_no, :p, :b, :cost, :price, :init_q, :rem_q, 'active', :exp, :batch, 'transfer', :src_id)
+                        INSERT INTO product_lots (lot_number, product_id, branch_id, cost, selling_price, initial_quantity, remaining_quantity, status, batch_number, source_type, source_id)
+                        VALUES (:lot_no, :p, :b, :cost, :price, :init_q, :rem_q, 'active', :batch, 'transfer', :src_id)
                     ");
                     $stmtL->execute([
                         ':lot_no' => $lotNum,
@@ -603,7 +596,6 @@ class AdvancedInventory
                         ':price'  => $price,
                         ':init_q' => $qty,
                         ':rem_q'  => $qty,
-                        ':exp'    => $expiryDate,
                         ':batch'  => $batchNumber,
                         ':src_id' => $transferId
                     ]);
@@ -710,21 +702,6 @@ class AdvancedInventory
             return (int)$destProduct['id'];
         }
 
-        // Replicate Brand in destination branch
-        $destBrandId = 1;
-        if (!empty($srcProduct['brand_id'])) {
-            $srcBrand = Database::fetchOne("SELECT name FROM brands WHERE id = :id", [':id' => $srcProduct['brand_id']]);
-            if ($srcBrand) {
-                $destBrand = Database::fetchOne("SELECT id FROM brands WHERE branch_id = :to_b AND LOWER(name) = LOWER(:name) AND deleted_at IS NULL LIMIT 1", [':to_b' => $toBranchId, ':name' => $srcBrand['name']]);
-                if ($destBrand) {
-                    $destBrandId = (int)$destBrand['id'];
-                } else {
-                    $resB = Brand::create($srcBrand['name'], 'active', $toBranchId);
-                    $destBrandId = $resB['success'] ? (int)$resB['id'] : 1;
-                }
-            }
-        }
-
         // Replicate Category in destination branch
         $destCategoryId = 1;
         if (!empty($srcProduct['category_id'])) {
@@ -758,27 +735,25 @@ class AdvancedInventory
         // Create product in destination branch
         Database::execute("
             INSERT INTO products (
-                branch_id, barcode, sku, brand_id, category_id, name, description,
+                branch_id, barcode, sku, category_id, name, description,
                 supplier_id, cost, selling_price, opening_stock, low_stock_threshold,
-                has_expiry, status, created_at, updated_at
+                status, created_at, updated_at
             ) VALUES (
-                :branch_id, :barcode, :sku, :brand_id, :category_id, :name, :description,
+                :branch_id, :barcode, :sku, :category_id, :name, :description,
                 :supplier_id, :cost, :selling_price, 0.00, :low_stock_threshold,
-                :has_expiry, 'active', NOW(), NOW()
+                'active', NOW(), NOW()
             )
         ", [
             ':branch_id'           => $toBranchId,
             ':barcode'             => $srcProduct['barcode'],
             ':sku'                 => $srcProduct['sku'],
-            ':brand_id'            => $destBrandId,
             ':category_id'         => $destCategoryId,
             ':name'                => $srcProduct['name'],
             ':description'         => $srcProduct['description'] ?? '',
             ':supplier_id'         => $destSupplierId,
             ':cost'                => (float)$srcProduct['cost'],
             ':selling_price'       => (float)$srcProduct['selling_price'],
-            ':low_stock_threshold' => (float)($srcProduct['low_stock_threshold'] ?? 10.00),
-            ':has_expiry'          => (int)($srcProduct['has_expiry'] ?? 0)
+            ':low_stock_threshold' => (float)($srcProduct['low_stock_threshold'] ?? 10.00)
         ]);
 
         $newDestId = (int)Database::lastInsertId();
@@ -1528,11 +1503,6 @@ class AdvancedInventory
                 $params[':search'] = '%' . trim($filters['search']) . '%';
             }
 
-            if (!empty($filters['brand_id'])) {
-                $where[] = "p.brand_id = :brand_id";
-                $params[':brand_id'] = (int)$filters['brand_id'];
-            }
-
             if (!empty($filters['category_id'])) {
                 $where[] = "p.category_id = :category_id";
                 $params[':category_id'] = (int)$filters['category_id'];
@@ -1550,7 +1520,6 @@ class AdvancedInventory
                     p.id AS product_id,
                     p.barcode,
                     p.name AS product_name,
-                    b.name AS brand_name,
                     c.name AS category_name,
                     p.cost AS default_cost,
                     p.selling_price AS default_price,
@@ -1559,7 +1528,6 @@ class AdvancedInventory
                     COALESCE(bi.damaged_quantity, 0.00) AS damaged_quantity,
                     COALESCE(bi.low_stock_threshold, p.low_stock_threshold) AS low_stock_threshold
                 FROM products p
-                JOIN brands b ON p.brand_id = b.id
                 JOIN categories c ON p.category_id = c.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id
                 WHERE $whereSql

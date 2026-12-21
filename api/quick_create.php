@@ -1,12 +1,11 @@
 <?php
 /**
  * Curtiss POS - Quick Create API Endpoint
- * Handles instant creation of Brands, Categories, and Suppliers from forms
+ * Handles instant creation of Categories and Suppliers from forms
  */
 
 header('Content-Type: application/json');
 require_once __DIR__ . '/../config/config.php';
-require_once __DIR__ . '/../core/Brand.php';
 require_once __DIR__ . '/../core/Category.php';
 require_once __DIR__ . '/../core/Supplier.php';
 require_once __DIR__ . '/../core/Customer.php';
@@ -27,16 +26,6 @@ $name = trim($input['name'] ?? '');
 
 if (empty($name)) {
     echo json_encode(['success' => false, 'message' => 'Name field is required.']);
-    exit();
-}
-
-if ($type === 'brand') {
-    $res = Brand::create($name, 'active', null, $branchId);
-    if ($res['success']) {
-        echo json_encode(['success' => true, 'id' => $res['id'], 'name' => $name, 'message' => 'Brand created successfully.']);
-    } else {
-        echo json_encode(['success' => false, 'message' => $res['message']]);
-    }
     exit();
 }
 

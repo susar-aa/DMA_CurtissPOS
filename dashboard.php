@@ -32,7 +32,7 @@ $auditCount = Auth::isSpecialUser() ? 0 : (Database::fetchOne("SELECT COUNT(*) A
 
 // Product Master metrics
 $productCount = Database::fetchOne("SELECT COUNT(*) AS total FROM products WHERE status = 'active' AND deleted_at IS NULL")['total'] ?? 0;
-$brandCount = Database::fetchOne("SELECT COUNT(*) AS total FROM brands WHERE status = 'active' AND deleted_at IS NULL")['total'] ?? 0;
+$brandCount = 0;
 
 // Inventory metrics (Branch-Isolated vs All Branches Consolidated)
 if ($isAllBranches) {
@@ -108,10 +108,6 @@ $recentAudits = Auth::isSpecialUser() ? [] : Database::fetchAll("
     LIMIT 5
 ");
 
-// Expiry & Batch Management Metrics
-require_once __DIR__ . '/core/ExpiryManager.php';
-$expirySummary = ExpiryManager::getExpirySummary($isAllBranches ? null : (int)$activeBranchId);
-
 // Real-Time Sales & Analytics Data Integration
 require_once __DIR__ . '/core/DashboardAnalytics.php';
 require_once __DIR__ . '/core/SalesTarget.php';
@@ -180,7 +176,6 @@ $analyticsBundle = [
     'top_products'        => $productPerformance['top_selling'] ?? [],
     'slow_movers'         => $productPerformance['slow_moving'] ?? [],
     'category_breakdown'  => $dashboardBundle['categories'] ?? [],
-    'brand_breakdown'     => $dashboardBundle['brands'] ?? [],
     'cashier_performance' => $dashboardBundle['cashiers'] ?? [],
     'branch_performance'  => $dashboardBundle['branches'] ?? [],
     'customer_analytics'  => $dashboardBundle['customers'] ?? [],
@@ -236,7 +231,6 @@ View::render('dashboard/index', [
     'activeLotsCount'     => $activeLotsCount,
     'ledgerEntriesCount'  => $ledgerEntriesCount,
     'lowStockCount'       => $lowStockCount,
-    'expirySummary'       => $expirySummary,
     'recentAudits'        => $recentAudits,
     'analyticsBundle'     => $analyticsBundle,
     'operationsBundle'    => $operationsBundle,

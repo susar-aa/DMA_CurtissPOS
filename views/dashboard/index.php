@@ -201,42 +201,6 @@ $catColors = ['#2563eb','#0d9488','#d97706','#dc2626','#7c3aed','#0891b2','#16a3
 <div class="db-panels" id="dbPanels">
 <div class="db-bento">
 
-<?php
-// ── EXPIRY ALERT BANNER ────────────────────────────────────────────────────
-$hasExpired   = !empty($expirySummary['expired_count'])    && $expirySummary['expired_count']    > 0;
-$hasNearExpiry= !empty($expirySummary['near_expiry_count']) && $expirySummary['near_expiry_count'] > 0;
-if ($hasExpired || $hasNearExpiry):
-?>
-<div class="db-bento-row">
-    <div class="db-glass" style="border-color:<?= $hasExpired ? 'rgba(252,165,165,0.6)' : 'rgba(253,211,77,0.5)' ?>;">
-        <div class="db-expiry-alert" style="background:<?= $hasExpired ? 'linear-gradient(135deg,rgba(255,241,242,0.9),rgba(254,242,242,0.9))' : 'linear-gradient(135deg,rgba(255,251,235,0.9),rgba(254,243,199,0.9))' ?>;">
-            <div style="display:flex;align-items:center;gap:12px;">
-                <div style="width:38px;height:38px;border-radius:12px;background:<?= $hasExpired ? 'rgba(254,226,226,0.8)' : 'rgba(254,243,199,0.8)' ?>;color:<?= $hasExpired ? '#dc2626' : '#d97706' ?>;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                </div>
-                <div>
-                    <div style="font-size:13px;font-weight:800;color:<?= $hasExpired ? '#991b1b' : '#92400e' ?>;margin-bottom:2px;">
-                        <?= $hasExpired ? 'Expired Inventory Detected' : 'Near-Expiry Inventory Alert' ?>
-                    </div>
-                    <div style="font-size:11.5px;color:#475569;display:flex;gap:14px;flex-wrap:wrap;">
-                        <?php if ($hasExpired): ?>
-                            <span><strong><?= (int)$expirySummary['expired_count'] ?></strong> batch<?= $expirySummary['expired_count'] > 1 ? 'es' : '' ?> (<?= number_format($expirySummary['expired_quantity'],0) ?> units) — Loss: <strong style="color:#dc2626;">LKR <?= number_format($expirySummary['expired_loss_value'],2) ?></strong></span>
-                        <?php endif; ?>
-                        <?php if ($hasNearExpiry): ?>
-                            <span>⚠ <strong><?= (int)$expirySummary['near_expiry_count'] ?></strong> batch<?= $expirySummary['near_expiry_count'] > 1 ? 'es' : '' ?> expiring within <?= (int)$expirySummary['alert_days_soon'] ?> days (LKR <?= number_format($expirySummary['near_expiry_value'],2) ?> at risk)</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-            <div style="display:flex;gap:8px;">
-                <a href="expired_stock.php" style="display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:<?= $hasExpired ? '#dc2626' : '#d97706' ?>;color:#fff;font-size:12px;font-weight:700;border-radius:999px;text-decoration:none;">Manage →</a>
-                <a href="reports.php/expired_stock" style="display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:rgba(255,255,255,0.6);color:#475569;font-size:12px;font-weight:700;border-radius:999px;text-decoration:none;border:1px solid rgba(255,255,255,0.85);">Reports</a>
-            </div>
-        </div>
-    </div>
-</div>
-<?php endif; ?>
-
 <!-- ── ROW 1: Accent KPI cards ─────────────────────────────────────── -->
 <div class="db-bento-row cols-<?= $canViewProfit ? 3 : 2 ?>">
 
@@ -634,10 +598,10 @@ $financial        = $ops['financial'] ?? [];
 
 </div>
 
-<div class="db-group-label">Category &amp; Brand Analytics</div>
+<div class="db-group-label">Category Analytics</div>
 
-<!-- ── ROW 6: Category + Brand breakdown ─────────────────────────────────── -->
-<div class="db-bento-row cols-2">
+<!-- ── ROW 6: Category breakdown ─────────────────────────────────── -->
+<div class="db-bento-row">
 
     <!-- Category chart -->
     <div class="db-glass db-chart-card">
@@ -666,39 +630,6 @@ $financial        = $ops['financial'] ?? [];
                     </div>
                     <div class="db-progress-bar-track">
                         <div class="db-progress-bar-fill" style="width:<?= $cp ?>%;background:<?= $catColors[$ci % count($catColors)] ?>;"></div>
-                    </div>
-                </div>
-            <?php endforeach; endif; ?>
-        </div>
-    </div>
-
-    <!-- Brand chart -->
-    <div class="db-glass db-chart-card">
-        <div class="db-card-hd">
-            <div class="db-card-title">
-                <div class="db-card-icon" style="background:rgba(237,233,254,0.75);color:#7c3aed;">
-                    <svg viewBox="0 0 24 24"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
-                </div>
-                Revenue by Brand
-            </div>
-        </div>
-        <div id="dbBrandList">
-            <?php if (empty($brands)): ?>
-                <div class="db-empty">No brand data</div>
-            <?php else:
-                $brandTotal = max(array_sum(array_column($brands, 'revenue') ?: array_column($brands, 'total_sales')), 1);
-                foreach (array_slice($brands, 0, 8) as $bi => $br):
-                    $bv = (float)($br['revenue'] ?? $br['total_sales'] ?? 0);
-                    $bName = $br['brand_name'] ?? $br['name'] ?? 'No Brand';
-                    $bp = round($bv / $brandTotal * 100, 1);
-            ?>
-                <div class="db-progress-row">
-                    <div class="db-progress-header">
-                        <span><?= htmlspecialchars($bName, ENT_QUOTES) ?></span>
-                        <span style="color:rgba(148,163,184,0.9);"><?= $bp ?>% · <?= number_format($bv, 0) ?></span>
-                    </div>
-                    <div class="db-progress-bar-track">
-                        <div class="db-progress-bar-fill" style="width:<?= $bp ?>%;background:<?= $pmColors[$bi % count($pmColors)] ?>;"></div>
                     </div>
                 </div>
             <?php endforeach; endif; ?>
@@ -1737,31 +1668,6 @@ $financial        = $ops['financial'] ?? [];
                         </div>
                         <div class="db-progress-bar-track">
                             <div class="db-progress-bar-fill" style="width:${cp}%;background:${color};"></div>
-                        </div>
-                    </div>`;
-                }).join('');
-            }
-        }
-
-        const brands = payload.brands || [];
-        const brEl = document.getElementById('dbBrandList');
-        if (brEl) {
-            if (!brands.length) {
-                brEl.innerHTML = '<div class="db-empty">No brand data</div>';
-            } else {
-                const brTotal = Math.max(brands.reduce((a, b) => a + parseFloat(b.revenue || b.total_sales || 0), 0), 1);
-                brEl.innerHTML = brands.slice(0, 8).map((b, i) => {
-                    const bv = parseFloat(b.revenue || b.total_sales || 0);
-                    const bp = Math.round(bv / brTotal * 1000) / 10;
-                    const name = b.brand_name || b.name || 'No Brand';
-                    const color = PALETTE[i % PALETTE.length];
-                    return `<div class="db-progress-row">
-                        <div class="db-progress-header">
-                            <span>${esc(name)}</span>
-                            <span style="color:#94a3b8;">${bp}% · ${fmtNum(bv, 0)}</span>
-                        </div>
-                        <div class="db-progress-bar-track">
-                            <div class="db-progress-bar-fill" style="width:${bp}%;background:${color};"></div>
                         </div>
                     </div>`;
                 }).join('');

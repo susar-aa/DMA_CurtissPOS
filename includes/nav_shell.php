@@ -123,10 +123,6 @@ if (Auth::hasPermission('customers.pay')) {
     $custModules[] = ['label' => 'Collections', 'url' => 'customer_payments', 'scripts' => ['customer_payments', 'customer_payments.php'], 'desc' => 'Credit payments',
         'icon' => navIcon('<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>')];
 }
-if (Auth::hasPermission('vouchers.view')) {
-    $custModules[] = ['label' => 'Gift Vouchers', 'url' => 'vouchers', 'scripts' => ['vouchers', 'vouchers.php'], 'desc' => 'Voucher management',
-        'icon' => navIcon('<path d="M20 12V8H4v4a2 2 0 1 0 0 4v4h16v-4a2 2 0 1 0 0-4z"/><path d="M12 12v.01"/>')];
-}
 if (count($custModules) > 0) {
     $categories[] = ['label' => 'Customers', 'icon' => navIcon('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>'), 'modules' => $custModules];
 }
@@ -136,10 +132,6 @@ $invModules = [];
 if (Auth::hasPermission('inventory.view') || Auth::hasPermission('products.view')) {
     $invModules[] = ['label' => 'Inventory', 'url' => 'inventory', 'scripts' => ['inventory', 'inventory.php', 'products', 'products.php', 'product_create', 'product_create.php', 'product_edit', 'product_edit.php', 'product_import', 'product_import.php'], 'desc' => 'Products & stock levels',
         'icon' => navIcon('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/>')];
-}
-if (Auth::hasPermission('brands.view') || Auth::hasPermission('brands.manage')) {
-    $invModules[] = ['label' => 'Brands', 'url' => 'brands', 'scripts' => ['brands', 'brands.php'], 'desc' => 'Brand management',
-        'icon' => navIcon('<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>')];
 }
 if (Auth::hasPermission('categories.view') || Auth::hasPermission('categories.manage')) {
     $invModules[] = ['label' => 'Categories', 'url' => 'categories', 'scripts' => ['categories', 'categories.php'], 'desc' => 'Product categories',
@@ -217,8 +209,6 @@ if (!$navIsSpecial && (Auth::hasPermission('accounting.view') || Auth::hasPermis
     if (Auth::hasPermission('view_bank_accounts')) {
         $finModules[] = ['label' => 'Bank Accounts', 'url' => 'bank_accounts', 'scripts' => ['bank_accounts', 'bank_accounts.php'], 'desc' => 'Deposits & balances',
             'icon' => navIcon('<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>')];
-        $finModules[] = ['label' => 'Card Machines', 'url' => 'card_machines', 'scripts' => ['card_machines', 'card_machines.php'], 'desc' => 'POS Card terminals & fee accounting',
-            'icon' => navIcon('<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>')];
     }
     if (Auth::hasPermission('manage_bank_reconciliation')) {
         $finModules[] = ['label' => 'Bank Reconciliation', 'url' => 'bank_reconciliation', 'scripts' => ['bank_reconciliation', 'bank_reconciliation.php'], 'desc' => 'Reconcile accounts',
@@ -390,8 +380,6 @@ $pageLabelMap = [
     'customers.php'         => 'Customers',
     'customer_payments'     => 'Collections',
     'customer_payments.php' => 'Collections',
-    'vouchers'              => 'Gift Vouchers',
-    'vouchers.php'          => 'Gift Vouchers',
     'purchase_orders'       => 'Purchase Orders',
     'purchase_orders.php'   => 'Purchase Orders',
     'grns'                  => 'GRN',
@@ -418,8 +406,6 @@ $pageLabelMap = [
     'stock_audits.php'      => 'Physical Audit',
     'products'              => 'Inventory',
     'products.php'          => 'Inventory',
-    'brands'                => 'Brands',
-    'brands.php'            => 'Brands',
     'categories'            => 'Categories',
     'categories.php'        => 'Categories',
     'suppliers'             => 'Suppliers',
@@ -428,8 +414,6 @@ $pageLabelMap = [
     'cheque_management.php' => 'Cheque Management',
     'bank_accounts'         => 'Bank Accounts',
     'bank_accounts.php'     => 'Bank Accounts',
-    'card_machines'         => 'Card Machine Management',
-    'card_machines.php'     => 'Card Machine Management',
     'bank_reconciliation'   => 'Bank Reconciliation',
     'bank_reconciliation.php' => 'Bank Reconciliation',
     'petty_cash'            => 'Petty Cash',
@@ -489,8 +473,6 @@ $contextMap = [
     'cheque_management.php' => ['placeholder' => 'Search cheques...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'bank_accounts'         => ['placeholder' => 'Search accounts...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'bank_accounts.php'     => ['placeholder' => 'Search accounts...', 'targetSelector' => '#searchInput, input[name="search"]'],
-    'card_machines'         => ['placeholder' => 'Search card machines...', 'targetSelector' => '#cardMachineSearchInput, input[name="search"]'],
-    'card_machines.php'     => ['placeholder' => 'Search card machines...', 'targetSelector' => '#cardMachineSearchInput, input[name="search"]'],
     'expenses'              => ['placeholder' => 'Search expenses...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'expenses.php'          => ['placeholder' => 'Search expenses...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'journal_entries'       => ['placeholder' => 'Search JE # or description...', 'targetSelector' => '#searchInput, #filterJournalSearch'],

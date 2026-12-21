@@ -100,11 +100,6 @@ class Inventory
                 $params[':s16'] = $searchTerm;
             }
 
-            if (!empty($filters['brand_id'])) {
-                $where[] = "p.brand_id = :brand_id";
-                $params[':brand_id'] = (int)$filters['brand_id'];
-            }
-
             if (!empty($filters['category_id'])) {
                 $where[] = "p.category_id = :category_id";
                 $params[':category_id'] = (int)$filters['category_id'];
@@ -166,7 +161,6 @@ class Inventory
             $countSql = "
                 SELECT COUNT(*) AS total 
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id1
@@ -184,7 +178,6 @@ class Inventory
                     p.barcode,
                     p.name AS product_name,
                     p.status AS product_status,
-                    COALESCE(b.name, 'Unassigned') AS brand_name,
                     COALESCE(c.name, 'Uncategorized') AS category_name,
                     p.cost AS default_cost,
                     p.selling_price AS default_price,
@@ -192,13 +185,11 @@ class Inventory
                     COALESCE(s.name, 'Unassigned') AS supplier_name,
                     p.description,
                     p.deleted_at,
-                    p.has_expiry,
                     COALESCE(bi.quantity, 0.00) AS available_quantity,
                     COALESCE(bi.low_stock_threshold, p.low_stock_threshold) AS low_stock_threshold,
                     (SELECT COUNT(*) FROM product_lots pl WHERE pl.product_id = p.id AND pl.branch_id = :branch_id2 AND pl.remaining_quantity > 0 AND pl.status = 'active') AS active_lots_count,
                     COALESCE((SELECT SUM(pl.remaining_quantity) FROM product_lots pl WHERE pl.product_id = p.id AND pl.branch_id = :branch_id3 AND pl.remaining_quantity > 0 AND pl.status = 'active' AND DATE(pl.created_at) = :today_date), 0.00) AS today_stock_qty
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id1
@@ -330,11 +321,10 @@ class Inventory
 
             $userId = $userId ?? ($_SESSION['user_id'] ?? null);
 
-            // Normalize empty strings to null for batch & expiry
-            $expiryDate = !empty($expiryDate) ? trim($expiryDate) : null;
+            // Normalize empty strings to null for batch
             $batchNumber = !empty($batchNumber) ? trim($batchNumber) : null;
 
-            // 1. Check for existing active or depleted lot with identical cost, selling price, and matching expiry date & batch
+            // 1. Check for existing active or depleted lot with identical cost, selling price, and matching batch
             $lotCheckSql = "
                 SELECT id, lot_number, initial_quantity, remaining_quantity 
                 FROM product_lots 
@@ -350,13 +340,6 @@ class Inventory
                 ':cost'          => $cost,
                 ':selling_price' => $sellingPrice
             ];
-
-            if ($expiryDate !== null) {
-                $lotCheckSql .= " AND expiry_date = :expiry_date";
-                $lotCheckParams[':expiry_date'] = $expiryDate;
-            } else {
-                $lotCheckSql .= " AND expiry_date IS NULL";
-            }
 
             if ($batchNumber !== null) {
                 $lotCheckSql .= " AND batch_number = :batch_number";
@@ -382,7 +365,7 @@ class Inventory
                 ");
                 $stmt->execute([':qty1' => $quantity, ':qty2' => $quantity, ':id' => $lotId]);
             } else {
-                // Create new lot for distinct price/cost/expiry/batch combination
+                // Create new lot for distinct price/cost/batch combination
                 $lotNumber = $lotNumber ?: 'LOT-' . date('Ymd') . '-' . rand(1000, 9999);
                 $status = $quantity > 0 ? 'active' : 'depleted';
 
@@ -390,11 +373,11 @@ class Inventory
                     INSERT INTO product_lots (
                         lot_number, product_id, branch_id, cost, selling_price, 
                         initial_quantity, remaining_quantity, status, 
-                        expiry_date, batch_number, source_type, source_id
+                        batch_number, source_type, source_id
                     ) VALUES (
                         :lot_number, :product_id, :branch_id, :cost, :selling_price, 
                         :initial_quantity, :remaining_quantity, :status, 
-                        :expiry_date, :batch_number, :source_type, :source_id
+                        :batch_number, :source_type, :source_id
                     )
                 ");
 
@@ -407,7 +390,6 @@ class Inventory
                     ':initial_quantity'   => $quantity,
                     ':remaining_quantity' => $quantity,
                     ':status'             => $status,
-                    ':expiry_date'        => $expiryDate,
                     ':batch_number'       => $batchNumber,
                     ':source_type'        => $sourceType,
                     ':source_id'          => $sourceId
@@ -518,12 +500,10 @@ class Inventory
                     p.name AS product_name, 
                     p.barcode, 
                     COALESCE(p.sku, p.barcode) AS sku,
-                    br.name AS brand_name,
                     cat.name AS category_name,
                     b.name AS branch_name
                 FROM product_lots pl
                 JOIN products p ON pl.product_id = p.id
-                LEFT JOIN brands br ON p.brand_id = br.id
                 LEFT JOIN categories cat ON p.category_id = cat.id
                 JOIN branches b ON pl.branch_id = b.id
                 $whereSql

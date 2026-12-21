@@ -1,14 +1,13 @@
 <?php
 /**
  * Curtiss POS - Product Master & Catalog Core Engine (Enhanced Section 1)
- * Field Sequence: 1. Barcode, 2. Brand, 3. Category, 4. Name, 5. Supplier, 6. Cost, 7. Selling Price, 8. Opening Stock
+ * Field Sequence: 1. Barcode, 2. Category, 3. Name, 4. Supplier, 5. Cost, 6. Selling Price, 7. Opening Stock
  * SKU: Unique, stable string/text identifier preserving leading zeros (e.g. '001', '00001', 'ABC001').
  */
 
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/Logger.php';
 require_once __DIR__ . '/Audit.php';
-require_once __DIR__ . '/Brand.php';
 require_once __DIR__ . '/Category.php';
 require_once __DIR__ . '/Supplier.php';
 require_once __DIR__ . '/Inventory.php';
@@ -44,9 +43,8 @@ class Product
             }
 
             return Database::fetchOne("
-                SELECT p.*, b.name AS brand_name, c.name AS category_name, s.name AS supplier_name
+                SELECT p.*, c.name AS category_name, s.name AS supplier_name
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 WHERE $where
@@ -79,9 +77,8 @@ class Product
             }
 
             return Database::fetchOne("
-                SELECT p.*, b.name AS brand_name, c.name AS category_name, s.name AS supplier_name
+                SELECT p.*, c.name AS category_name, s.name AS supplier_name
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 WHERE $where
@@ -152,11 +149,6 @@ class Product
                 $params[':exact_barcode'] = trim($filters['barcode']);
             }
 
-            if (!empty($filters['brand_id']) && $filters['brand_id'] !== 'all') {
-                $where[] = "p.brand_id = :brand_id";
-                $params[':brand_id'] = (int)$filters['brand_id'];
-            }
-
             if (!empty($filters['category_id']) && $filters['category_id'] !== 'all') {
                 $where[] = "p.category_id = :category_id";
                 $params[':category_id'] = (int)$filters['category_id'];
@@ -178,7 +170,6 @@ class Product
             $countRow = Database::fetchOne("
                 SELECT COUNT(*) AS total 
                 FROM products p 
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id_bi
@@ -207,8 +198,6 @@ class Product
                     p.id,
                     COALESCE(p.sku, p.barcode) AS sku,
                     p.barcode,
-                    p.brand_id,
-                    COALESCE(b.name, 'Unassigned') AS brand_name,
                     p.category_id,
                     COALESCE(c.name, 'Uncategorized') AS category_name,
                     p.name,
@@ -218,12 +207,10 @@ class Product
                     p.selling_price,
                     COALESCE(bi.quantity, 0.00) AS opening_stock,
                     COALESCE(bi.low_stock_threshold, p.low_stock_threshold) AS low_stock_threshold,
-                    p.has_expiry,
                     p.status,
                     p.created_at,
                     p.updated_at
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id_bi
@@ -268,10 +255,9 @@ class Product
 
             $product = Database::fetchOne("
                 SELECT p.*, COALESCE(p.sku, p.barcode) AS sku,
-                       b.name AS brand_name, c.name AS category_name, s.name AS supplier_name,
+                       c.name AS category_name, s.name AS supplier_name,
                        COALESCE(bi.quantity, 0.00) AS branch_stock
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id_bi
@@ -282,17 +268,16 @@ class Product
                 $product['supplier_ids'] = self::getSupplierIds($id);
                 $product['suppliers'] = self::getProductSuppliers($id);
 
-                // Fetch lot expiry date and batch number if available
+                // Fetch lot batch number if available
                 $lotInfo = Database::fetchOne("
-                    SELECT expiry_date, batch_number 
+                    SELECT batch_number 
                     FROM product_lots 
                     WHERE product_id = :id AND branch_id = :branch_id
-                    ORDER BY (expiry_date IS NOT NULL AND expiry_date != '') DESC, id DESC 
+                    ORDER BY id DESC 
                     LIMIT 1
                 ", [':id' => $id, ':branch_id' => $activeBranchId]);
 
                 if ($lotInfo) {
-                    $product['expiry_date'] = $lotInfo['expiry_date'] ?? null;
                     $product['batch_number'] = $lotInfo['batch_number'] ?? null;
                 }
             }
@@ -404,7 +389,6 @@ class Product
 
         $barcode = trim($data['barcode'] ?? '');
         $sku = self::normalizeSku($data['sku'] ?? ($data['barcode'] ?? ''));
-        $brandId = (int)($data['brand_id'] ?? 0);
         $categoryId = (int)($data['category_id'] ?? 0);
         $name = trim($data['name'] ?? '');
         $supplierId = (int)($data['supplier_id'] ?? 0);
@@ -444,10 +428,6 @@ class Product
             }
         }
 
-        if ($brandId <= 0 || !Brand::find($brandId, $activeBranchId)) {
-            $errors[] = 'Please select a valid Brand for this branch.';
-        }
-
         if ($categoryId <= 0 || !Category::find($categoryId, $activeBranchId)) {
             $errors[] = 'Please select a valid Category for this branch.';
         }
@@ -470,40 +450,6 @@ class Product
 
         if ($openingStock < 0) {
             $errors[] = 'Opening Stock cannot be negative.';
-        }
-
-        $hasExpiry = !empty($data['has_expiry']) ? 1 : 0;
-        if ($hasExpiry) {
-            if (!empty($data['opening_batches']) && is_array($data['opening_batches'])) {
-                foreach ($data['opening_batches'] as $idx => $b) {
-                    $bQty = (float)($b['quantity'] ?? 0);
-                    $bCost = (float)($b['cost'] ?? 0);
-                    $bPrice = (float)($b['selling_price'] ?? 0);
-                    $bExp = trim($b['expiry_date'] ?? '');
-                    if ($bQty < 0) {
-                        $errors[] = "Batch #" . ($idx + 1) . " quantity cannot be negative.";
-                    }
-                    if ($bCost < 0 || $bPrice < 0) {
-                        $errors[] = "Batch #" . ($idx + 1) . " cost and price cannot be negative.";
-                    }
-                    if ($bQty > 0 && empty($bExp)) {
-                        $errors[] = "Batch #" . ($idx + 1) . " requires an Expiry Date.";
-                    }
-                }
-            } elseif ($openingStock > 0 && empty($data['expiry_date'])) {
-                if ($ignoreId) {
-                    $hasRemainingStock = (float)Database::fetchValue("
-                        SELECT COALESCE(SUM(remaining_quantity), 0) 
-                        FROM product_lots 
-                        WHERE product_id = :id AND status = 'active'
-                    ", [':id' => $ignoreId]);
-                    if ($hasRemainingStock > 0) {
-                        $errors[] = 'Expiry Date is required for opening stock when expiry tracking is enabled.';
-                    }
-                } else {
-                    $errors[] = 'Expiry Date is required for opening stock when expiry tracking is enabled.';
-                }
-            }
         }
 
         return $errors;
@@ -531,7 +477,6 @@ class Product
             if (empty($sku)) {
                 $sku = $barcode;
             }
-            $brandId = (int)$data['brand_id'];
             $categoryId = (int)$data['category_id'];
             $description = trim($data['description'] ?? '');
             $name = trim($data['name']);
@@ -541,23 +486,21 @@ class Product
             $openingStock = (float)($data['opening_stock'] ?? 0);
             $lowStockThreshold = isset($data['low_stock_threshold']) ? (float)$data['low_stock_threshold'] : 10.00;
             $status = ($data['status'] ?? 'active') === 'inactive' ? 'inactive' : 'active';
-            $hasExpiry = !empty($data['has_expiry']) ? 1 : 0;
             $openingBatches = (!empty($data['opening_batches']) && is_array($data['opening_batches'])) ? $data['opening_batches'] : null;
 
-            if ($hasExpiry && $openingBatches) {
+            if ($openingBatches) {
                 $openingStock = array_sum(array_map(fn($b) => max(0, (float)($b['quantity'] ?? 0)), $openingBatches));
             }
 
             $sql = "
-                INSERT INTO products (branch_id, sku, barcode, brand_id, category_id, description, name, supplier_id, cost, selling_price, opening_stock, low_stock_threshold, status, has_expiry)
-                VALUES (:branch_id, :sku, :barcode, :brand_id, :category_id, :description, :name, :supplier_id, :cost, :selling_price, :opening_stock, :low_stock_threshold, :status, :has_expiry)
+                INSERT INTO products (branch_id, sku, barcode, category_id, description, name, supplier_id, cost, selling_price, opening_stock, low_stock_threshold, status)
+                VALUES (:branch_id, :sku, :barcode, :category_id, :description, :name, :supplier_id, :cost, :selling_price, :opening_stock, :low_stock_threshold, :status)
             ";
 
             Database::execute($sql, [
                 ':branch_id'           => $branchId,
                 ':sku'                 => $sku,
                 ':barcode'             => $barcode,
-                ':brand_id'            => $brandId,
                 ':category_id'         => $categoryId,
                 ':description'         => $description,
                 ':name'                => $name,
@@ -566,8 +509,7 @@ class Product
                 ':selling_price'       => $sellingPrice,
                 ':opening_stock'       => $openingStock,
                 ':low_stock_threshold' => $lowStockThreshold,
-                ':status'              => $status,
-                ':has_expiry'          => $hasExpiry
+                ':status'              => $status
             ]);
 
             $newId = (int)$db->lastInsertId();
@@ -598,13 +540,12 @@ class Product
                 $grnItems = [];
                 $totalOpeningVal = 0.00;
 
-                if ($hasExpiry && !empty($openingBatches)) {
+                if (!empty($openingBatches)) {
                     foreach ($openingBatches as $b) {
                         $bQty = (float)($b['quantity'] ?? 0);
                         if ($bQty <= 0) continue;
                         $bCost = isset($b['cost']) ? (float)$b['cost'] : $cost;
                         $bPrice = isset($b['selling_price']) ? (float)$b['selling_price'] : $sellingPrice;
-                        $bExp = !empty($b['expiry_date']) ? trim($b['expiry_date']) : null;
                         $bBatch = !empty($b['batch_number']) ? trim($b['batch_number']) : null;
                         $lineTotal = round($bQty * $bCost, 2);
                         $totalOpeningVal += $lineTotal;
@@ -615,12 +556,10 @@ class Product
                             'unit_cost'     => $bCost,
                             'selling_price' => $bPrice,
                             'line_total'    => $lineTotal,
-                            'expiry_date'   => $bExp,
                             'batch_number'  => $bBatch
                         ];
                     }
                 } else {
-                    $expDate = (!empty($data['expiry_date'])) ? trim($data['expiry_date']) : null;
                     $batchNo = (!empty($data['batch_number'])) ? trim($data['batch_number']) : null;
                     $lineTotal = round($openingStock * $cost, 2);
                     $totalOpeningVal = $lineTotal;
@@ -631,7 +570,6 @@ class Product
                         'unit_cost'     => $cost,
                         'selling_price' => $sellingPrice,
                         'line_total'    => $lineTotal,
-                        'expiry_date'   => $expDate,
                         'batch_number'  => $batchNo
                     ];
                 }
@@ -690,7 +628,7 @@ class Product
             }
 
             Audit::log('PRODUCT_CREATED', 'products', (string)$newId, null, [
-                'sku' => $sku, 'barcode' => $barcode, 'name' => $name, 'cost' => $cost, 'selling_price' => $sellingPrice, 'opening_stock' => $openingStock, 'has_expiry' => $hasExpiry, 'branch_id' => $branchId
+                'sku' => $sku, 'barcode' => $barcode, 'name' => $name, 'cost' => $cost, 'selling_price' => $sellingPrice, 'opening_stock' => $openingStock, 'branch_id' => $branchId
             ]);
 
             return ['success' => true, 'id' => $newId, 'sku' => $sku, 'message' => 'Product created successfully.'];
@@ -720,7 +658,6 @@ class Product
         try {
             $barcode = trim($data['barcode']);
             $sku = self::normalizeSku($data['sku'] ?? ($product['sku'] ?: $barcode));
-            $brandId = (int)$data['brand_id'];
             $categoryId = (int)$data['category_id'];
             $description = trim($data['description'] ?? ($product['description'] ?? ''));
             $name = trim($data['name']);
@@ -730,23 +667,19 @@ class Product
             $openingStock = (float)($data['opening_stock'] ?? $product['opening_stock']);
             $lowStockThreshold = isset($data['low_stock_threshold']) ? (float)$data['low_stock_threshold'] : (float)$product['low_stock_threshold'];
             $status = ($data['status'] ?? 'active') === 'inactive' ? 'inactive' : 'active';
-            $hasExpiry = isset($data['has_expiry']) ? (!empty($data['has_expiry']) ? 1 : 0) : (int)($product['has_expiry'] ?? 0);
-            $expiryDate = !empty($data['expiry_date']) ? trim($data['expiry_date']) : null;
-            $batchNumber = !empty($data['batch_number']) ? trim($data['batch_number']) : null;
 
             $sql = "
                 UPDATE products
-                SET sku = :sku, barcode = :barcode, brand_id = :brand_id, category_id = :category_id,
+                SET sku = :sku, barcode = :barcode, category_id = :category_id,
                     description = :description, name = :name,
                     supplier_id = :supplier_id, cost = :cost, selling_price = :selling_price, opening_stock = :opening_stock,
-                    low_stock_threshold = :low_stock_threshold, status = :status, has_expiry = :has_expiry, updated_at = NOW()
+                    low_stock_threshold = :low_stock_threshold, status = :status, updated_at = NOW()
                 WHERE id = :id AND branch_id = :branch_id
             ";
 
             Database::execute($sql, [
                 ':sku'                 => $sku,
                 ':barcode'             => $barcode,
-                ':brand_id'            => $brandId,
                 ':category_id'         => $categoryId,
                 ':description'         => $description,
                 ':name'                => $name,
@@ -756,28 +689,9 @@ class Product
                 ':opening_stock'       => $openingStock,
                 ':low_stock_threshold' => $lowStockThreshold,
                 ':status'              => $status,
-                ':has_expiry'          => $hasExpiry,
                 ':id'                  => $id,
                 ':branch_id'           => $activeBranchId
             ]);
-
-            // If expiry tracking is turned on and an expiry date is provided, update stock lots that lack expiry or opening stock lot
-            if ($hasExpiry && !empty($expiryDate)) {
-                Database::execute("
-                    UPDATE product_lots 
-                    SET expiry_date = :expiry_date,
-                        batch_number = COALESCE(:batch_number, batch_number),
-                        updated_at = NOW()
-                    WHERE product_id = :product_id 
-                      AND branch_id = :branch_id
-                      AND (expiry_date IS NULL OR expiry_date = '' OR source_type = 'opening_stock')
-                ", [
-                    ':expiry_date'  => $expiryDate,
-                    ':batch_number' => $batchNumber,
-                    ':product_id'   => $id,
-                    ':branch_id'    => $activeBranchId
-                ]);
-            }
 
             // Sync suppliers to product_suppliers table
             $supplierIds = !empty($data['supplier_ids']) ? array_filter(array_map('intval', (array)$data['supplier_ids'])) : [];
@@ -789,7 +703,7 @@ class Product
             }
 
             Audit::log('PRODUCT_UPDATED', 'products', (string)$id, $product, [
-                'branch_id' => $activeBranchId, 'sku' => $sku, 'barcode' => $barcode, 'name' => $name, 'cost' => $cost, 'selling_price' => $sellingPrice, 'has_expiry' => $hasExpiry, 'expiry_date' => $expiryDate, 'batch_number' => $batchNumber
+                'branch_id' => $activeBranchId, 'sku' => $sku, 'barcode' => $barcode, 'name' => $name, 'cost' => $cost, 'selling_price' => $sellingPrice
             ]);
 
             return ['success' => true, 'message' => 'Product updated successfully.'];
@@ -875,12 +789,10 @@ class Product
             $activeBranchId = $branchId ?: (int)($_SESSION['branch_id'] ?? $_SESSION['active_branch_id'] ?? 1);
             return Database::fetchAll("
                 SELECT p.*, COALESCE(p.sku, p.barcode) AS sku,
-                       COALESCE(b.name, 'Unassigned') AS brand_name,
                        COALESCE(c.name, 'Uncategorized') AS category_name,
                        COALESCE(s.name, 'No Supplier') AS supplier_name,
                        COALESCE(bi.quantity, 0.00) AS opening_stock
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN suppliers s ON p.supplier_id = s.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :branch_id_bi
@@ -1049,18 +961,6 @@ class Product
                     ]);
                     Audit::log('BULK_PRODUCT_CATEGORY_UPDATED', 'products', null, null, ['count' => $count, 'category_id' => $catId, 'branch_id' => $activeBranchId]);
                     return ['success' => true, 'message' => "Successfully updated category for $count products."];
-
-                case 'update_brand':
-                    $brandId = (int)($extraData['brand_id'] ?? 0);
-                    if ($brandId <= 0 || !Brand::find($brandId, $activeBranchId)) {
-                        return ['success' => false, 'message' => 'Invalid brand selected for this branch.'];
-                    }
-                    Database::execute("UPDATE products SET brand_id = :brand_id, updated_at = NOW() WHERE id IN ($inSql) AND branch_id = :branch_id", [
-                        ':brand_id'  => $brandId,
-                        ':branch_id' => $activeBranchId
-                    ]);
-                    Audit::log('BULK_PRODUCT_BRAND_UPDATED', 'products', null, null, ['count' => $count, 'brand_id' => $brandId, 'branch_id' => $activeBranchId]);
-                    return ['success' => true, 'message' => "Successfully updated brand for $count products."];
 
                 case 'update_supplier':
                     $supId = (int)($extraData['supplier_id'] ?? 0);

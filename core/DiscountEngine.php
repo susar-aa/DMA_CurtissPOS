@@ -171,7 +171,6 @@ class DiscountEngine
                         CASE 
                             WHEN drt.target_type IN ('product', 'get_product') THEN (SELECT p.name FROM products p WHERE p.id = drt.target_id)
                             WHEN drt.target_type IN ('category', 'get_category') THEN (SELECT c.name FROM categories c WHERE c.id = drt.target_id)
-                            WHEN drt.target_type = 'brand' THEN (SELECT b.name FROM brands b WHERE b.id = drt.target_id)
                             WHEN drt.target_type = 'supplier' THEN (SELECT s.name FROM suppliers s WHERE s.id = drt.target_id)
                             WHEN drt.target_type = 'customer' THEN (SELECT cu.name FROM customers cu WHERE cu.id = drt.target_id)
                             ELSE ''
@@ -221,9 +220,6 @@ class DiscountEngine
                     } elseif ($it['rule_type'] === self::TYPE_CATEGORY) {
                         $names = array_filter(array_column($tList, 'target_name'));
                         $it['target_summary'] = !empty($names) ? 'Category: ' . implode(', ', $names) : 'All Categories';
-                    } elseif ($it['rule_type'] === self::TYPE_BRAND) {
-                        $names = array_filter(array_column($tList, 'target_name'));
-                        $it['target_summary'] = !empty($names) ? 'Brand: ' . implode(', ', $names) : 'All Brands';
                     } elseif ($it['rule_type'] === self::TYPE_SUPPLIER) {
                         $names = array_filter(array_column($tList, 'target_name'));
                         $it['target_summary'] = !empty($names) ? 'Supplier: ' . implode(', ', $names) : 'All Suppliers';
@@ -310,7 +306,6 @@ class DiscountEngine
                     CASE 
                         WHEN drt.target_type IN ('product', 'get_product') THEN (SELECT p.name FROM products p WHERE p.id = drt.target_id)
                         WHEN drt.target_type IN ('category', 'get_category') THEN (SELECT c.name FROM categories c WHERE c.id = drt.target_id)
-                        WHEN drt.target_type = 'brand' THEN (SELECT b.name FROM brands b WHERE b.id = drt.target_id)
                         WHEN drt.target_type = 'supplier' THEN (SELECT s.name FROM suppliers s WHERE s.id = drt.target_id)
                         WHEN drt.target_type = 'customer' THEN (SELECT cu.name FROM customers cu WHERE cu.id = drt.target_id)
                         ELSE ''
@@ -842,13 +837,13 @@ class DiscountEngine
             return self::calculateStandardCart($cartItems, $context);
         }
 
-        // 2. Batch fetch product metadata (category_id, brand_id, supplier_id) for items in cart
+        // 2. Batch fetch product metadata (category_id, supplier_id) for items in cart
         $productIds = array_unique(array_filter(array_column($cartItems, 'product_id')));
         $prodMeta = [];
         if (!empty($productIds)) {
             $inIds = implode(',', array_map('intval', $productIds));
             $rows = Database::fetchAll("
-                SELECT p.id, p.category_id, p.brand_id, p.supplier_id, p.cost, p.selling_price
+                SELECT p.id, p.category_id, p.supplier_id, p.cost, p.selling_price
                 FROM products p
                 WHERE p.id IN ({$inIds})
             ");
@@ -925,8 +920,8 @@ class DiscountEngine
             $discMode = $rule['discount_mode'];
             $discVal  = (float)$rule['discount_value'];
 
-            // === A. Item / Category / Brand / Supplier / Quantity Tiers ===
-            if (in_array($ruleType, [self::TYPE_ITEM, self::TYPE_CATEGORY, self::TYPE_BRAND, self::TYPE_SUPPLIER, self::TYPE_QUANTITY, self::TYPE_COUPON], true)) {
+            // === A. Item / Category / Supplier / Quantity Tiers ===
+            if (in_array($ruleType, [self::TYPE_ITEM, self::TYPE_CATEGORY, self::TYPE_SUPPLIER, self::TYPE_QUANTITY, self::TYPE_COUPON], true)) {
                 
                 $ruleSavings = 0.00;
                 $matchingItems = [];
@@ -947,9 +942,6 @@ class DiscountEngine
                     } elseif ($ruleType === self::TYPE_CATEGORY) {
                         $targetCats = $targets['category'] ?? [];
                         $matches = in_array((int)$meta['category_id'], $targetCats, true);
-                    } elseif ($ruleType === self::TYPE_BRAND) {
-                        $targetBrands = $targets['brand'] ?? [];
-                        $matches = in_array((int)$meta['brand_id'], $targetBrands, true);
                     } elseif ($ruleType === self::TYPE_SUPPLIER) {
                         $targetSuppliers = $targets['supplier'] ?? [];
                         $matches = in_array((int)$meta['supplier_id'], $targetSuppliers, true);

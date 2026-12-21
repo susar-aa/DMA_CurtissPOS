@@ -6,7 +6,6 @@
 
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/core/ProductImportEngine.php';
-require_once __DIR__ . '/core/Brand.php';
 require_once __DIR__ . '/core/Category.php';
 require_once __DIR__ . '/core/Supplier.php';
 

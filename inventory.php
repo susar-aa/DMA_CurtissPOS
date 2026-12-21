@@ -5,7 +5,6 @@
 
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/core/Inventory.php';
-require_once __DIR__ . '/core/Brand.php';
 require_once __DIR__ . '/core/Category.php';
 require_once __DIR__ . '/core/Product.php';
 require_once __DIR__ . '/core/MaskingHelper.php';
@@ -195,7 +194,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         } else {
             $extraData = [
                 'category_id'         => (int)($_POST['bulk_category_id'] ?? 0),
-                'brand_id'            => (int)($_POST['bulk_brand_id'] ?? 0),
                 'supplier_id'         => (int)($_POST['bulk_supplier_id'] ?? 0),
                 'low_stock_threshold' => (float)($_POST['bulk_low_stock_threshold'] ?? 10.00)
             ];
@@ -214,7 +212,6 @@ $viewMode = trim($_GET['view'] ?? 'active');
 
 $filters = [
     'search'       => trim($_GET['search'] ?? ''),
-    'brand_id'     => (int)($_GET['brand_id'] ?? 0),
     'category_id'  => (int)($_GET['category_id'] ?? 0),
     'supplier_id'  => (int)($_GET['supplier_id'] ?? 0),
     'status'       => trim($_GET['status'] ?? ''),
@@ -276,7 +273,6 @@ if (Auth::isSpecialUser()) {
 
 require_once __DIR__ . '/core/Supplier.php';
 $suppliers = Supplier::allUnique(false, $activeBranchId);
-$brands = Brand::all(false, $activeBranchId);
 $categories = Category::all(false, $activeBranchId);
 $products = Database::fetchAll("
     SELECT id, name, barcode, sku, cost, selling_price 
@@ -290,7 +286,7 @@ $printBarcodeQty = max(1, (int)($_GET['print_qty'] ?? 1));
 if (!empty($_GET['print_barcode_id'])) {
     $pId = (int)$_GET['print_barcode_id'];
     $printBarcodeProduct = Database::fetchOne("
-        SELECT id, id AS product_id, name AS product_name, barcode, selling_price AS default_price, cost AS default_cost, has_expiry
+        SELECT id, id AS product_id, name AS product_name, barcode, selling_price AS default_price, cost AS default_cost
         FROM products 
         WHERE id = :id AND branch_id = :b AND deleted_at IS NULL
     ", [':id' => $pId, ':b' => $activeBranchId]);
@@ -304,7 +300,6 @@ View::render('inventory/index', [
     'limit'               => $limit,
     'totalPages'          => $result['totalPages'],
     'filters'             => $filters,
-    'brands'              => $brands,
     'categories'          => $categories,
     'suppliers'           => $suppliers,
     'products'            => $products,

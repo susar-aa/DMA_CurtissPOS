@@ -34,16 +34,12 @@ class QuickGRN
                     p.sku,
                     p.barcode,
                     p.name,
-                    p.brand_id,
-                    COALESCE(b.name, 'Unassigned') AS brand_name,
                     p.category_id,
                     COALESCE(c.name, 'Uncategorized') AS category_name,
                     p.cost,
                     p.selling_price,
-                    p.has_expiry,
                     COALESCE(bi.quantity, 0.00) AS stock
                 FROM products p
-                LEFT JOIN brands b ON p.brand_id = b.id
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :b
                 WHERE p.branch_id = :b_prod
@@ -68,7 +64,7 @@ class QuickGRN
                 $pIds = array_column($items, 'id');
                 $inSql = implode(',', array_map('intval', $pIds));
                 $lots = Database::fetchAll("
-                    SELECT product_id, cost, selling_price, expiry_date, batch_number, remaining_quantity
+                    SELECT product_id, cost, selling_price, batch_number, remaining_quantity
                     FROM product_lots
                     WHERE branch_id = :b AND product_id IN ($inSql) AND status = 'active'
                     ORDER BY id DESC
@@ -87,12 +83,10 @@ class QuickGRN
                     if (isset($latestLots[$pid])) {
                         $item['latest_lot_cost'] = (float)$latestLots[$pid]['cost'];
                         $item['latest_lot_selling_price'] = (float)$latestLots[$pid]['selling_price'];
-                        $item['latest_expiry_date'] = $latestLots[$pid]['expiry_date'];
                         $item['latest_batch_number'] = $latestLots[$pid]['batch_number'];
                     } else {
                         $item['latest_lot_cost'] = (float)$item['cost'];
                         $item['latest_lot_selling_price'] = (float)$item['selling_price'];
-                        $item['latest_expiry_date'] = null;
                         $item['latest_batch_number'] = null;
                     }
                 }
@@ -112,11 +106,10 @@ class QuickGRN
     public static function checkPriceLotMatch(int $productId, int $branchId, float $cost, float $sellingPrice, ?string $expiryDate = null, ?string $batchNumber = null): array
     {
         try {
-            $expiryDate = !empty($expiryDate) ? trim($expiryDate) : null;
             $batchNumber = !empty($batchNumber) ? trim($batchNumber) : null;
 
             $sql = "
-                SELECT id, lot_number, cost, selling_price, remaining_quantity, status, expiry_date, batch_number
+                SELECT id, lot_number, cost, selling_price, remaining_quantity, status, batch_number
                 FROM product_lots
                 WHERE branch_id = :b 
                   AND product_id = :pid 
@@ -130,13 +123,6 @@ class QuickGRN
                 ':cost' => $cost,
                 ':sp'   => $sellingPrice
             ];
-
-            if ($expiryDate !== null) {
-                $sql .= " AND expiry_date = :expiry";
-                $params[':expiry'] = $expiryDate;
-            } else {
-                $sql .= " AND (expiry_date IS NULL OR expiry_date = '')";
-            }
 
             if ($batchNumber !== null) {
                 $sql .= " AND batch_number = :batch";
@@ -213,7 +199,6 @@ class QuickGRN
             $qty = (float)($it['quantity'] ?? 0);
             $unitCost = (float)($it['unit_cost'] ?? 0);
             $sellingPrice = (float)($it['selling_price'] ?? 0);
-            $expiryDate = !empty($it['expiry_date']) ? trim($it['expiry_date']) : null;
             $batchNumber = !empty($it['batch_number']) ? trim($it['batch_number']) : null;
 
             if ($productId <= 0) {
@@ -228,14 +213,10 @@ class QuickGRN
                 return ['success' => false, 'message' => "Cost and selling price cannot be negative for item #" . ($idx + 1) . "."];
             }
 
-            $prod = Database::fetchOne("SELECT id, name, status, has_expiry FROM products WHERE id = :id AND branch_id = :b AND deleted_at IS NULL", [':id' => $productId, ':b' => $branchId]);
+            $prod = Database::fetchOne("SELECT id, name, status FROM products WHERE id = :id AND branch_id = :b AND deleted_at IS NULL", [':id' => $productId, ':b' => $branchId]);
             if (!$prod || $prod['status'] !== 'active') {
                 $pName = $prod['name'] ?? "#$productId";
                 return ['success' => false, 'message' => "Product '{$pName}' is inactive or deleted."];
-            }
-
-            if (!empty($prod['has_expiry']) && empty($expiryDate)) {
-                return ['success' => false, 'message' => "Expiry Date is required for expiry-controlled product '{$prod['name']}'."];
             }
 
             $lineTotal = round($qty * $unitCost, 2);
@@ -247,7 +228,6 @@ class QuickGRN
                 'unit_cost'     => $unitCost,
                 'selling_price' => $sellingPrice,
                 'line_total'    => $lineTotal,
-                'expiry_date'   => $expiryDate,
                 'batch_number'  => $batchNumber
             ];
         }

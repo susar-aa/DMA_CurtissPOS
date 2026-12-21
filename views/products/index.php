@@ -1,7 +1,7 @@
 <?php
 /**
  * Curtiss POS - Products View (Section 1)
- * Field Order: 1. SKU & Barcode, 2. Brand, 3. Category, 4. Name, 5. Supplier, 6. Cost, 7. Selling Price, 8. Opening Stock
+ * Field Order: 1. SKU & Barcode, 2. Category, 3. Name, 4. Supplier, 5. Cost, 6. Selling Price, 7. Opening Stock
  */
 
 $queryString = http_build_query(array_filter($filters));
@@ -816,7 +816,7 @@ $queryString = http_build_query(array_filter($filters));
 
 <?php
 $isDeletedView = ($viewMode === 'deleted');
-$hasActiveFilters = !empty($filters['brand_id']) || !empty($filters['category_id']) || !empty($filters['supplier_id']) || !empty($filters['status']);
+$hasActiveFilters = !empty($filters['category_id']) || !empty($filters['supplier_id']) || !empty($filters['status']);
 $deletedCount = count($deletedProducts ?? []);
 ?>
 <div style="width: 100%; max-width: 100%; height: calc(100vh - 110px); display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; padding-bottom: 8px;">
@@ -869,16 +869,6 @@ $deletedCount = count($deletedProducts ?? []);
     <?php if (!$isDeletedView): ?>
     <!-- Inline Filter Dropdowns Above Table Top Right Corner (Rule 3) -->
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Brand:</span>
-            <select id="filterBrand" name="brand_id" onchange="applyProductFilters()" class="curtiss-select-enhance" style="height: 34px; min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #334155; background: rgba(255,255,255,0.95); border: 1px solid rgba(203,213,225,0.9); box-shadow: 0 2px 8px rgba(0,0,0,0.04); min-width: 150px;">
-                <option value="">All Brands</option>
-                <?php foreach ($brands as $b): ?>
-                    <option value="<?= $b['id'] ?>" <?= ((int)$filters['brand_id'] === (int)$b['id']) ? 'selected' : '' ?>><?= View::escape($b['name']) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
         <div style="display: flex; align-items: center; gap: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Category:</span>
             <select id="filterCategory" name="category_id" onchange="applyProductFilters()" class="curtiss-select-enhance" style="height: 34px; min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #334155; background: rgba(255,255,255,0.95); border: 1px solid rgba(203,213,225,0.9); box-shadow: 0 2px 8px rgba(0,0,0,0.04); min-width: 150px;">
@@ -957,11 +947,6 @@ $deletedCount = count($deletedProducts ?? []);
                 <?php foreach ($categories as $c): ?><option value="<?= $c['id'] ?>"><?= View::escape($c['name']) ?></option><?php endforeach; ?>
             </select>
             <button type="button" onclick="executeBulkAction('update_category')" class="prod-bulk-btn prod-bulk-btn-neutral">Apply Cat</button>
-            <select id="bulk_brand_id" name="bulk_brand_id" class="prod-bulk-select">
-                <option value="">— Brand —</option>
-                <?php foreach ($brands as $b): ?><option value="<?= $b['id'] ?>"><?= View::escape($b['name']) ?></option><?php endforeach; ?>
-            </select>
-            <button type="button" onclick="executeBulkAction('update_brand')" class="prod-bulk-btn prod-bulk-btn-neutral">Apply Brand</button>
             <button type="button" onclick="exportSelected()" class="prod-bulk-btn prod-bulk-btn-neutral">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export
             </button>
@@ -1009,14 +994,12 @@ $deletedCount = count($deletedProducts ?? []);
                                 'name'          => $p['name'] ?? '',
                                 'sku'           => $p['sku'] ?? '',
                                 'barcode'       => $p['barcode'] ?? '',
-                                'brand'         => $p['brand_name'] ?? '',
                                 'category'      => $p['category_name'] ?? '',
                                 'supplier'      => $p['supplier_name'] ?? '',
                                 'cost'          => number_format((float)$p['cost'], 2),
                                 'price'         => number_format((float)$p['selling_price'], 2),
                                 'stock'         => number_format((float)$p['opening_stock'], 2),
                                 'status'        => $p['status'] ?? 'inactive',
-                                'has_expiry'    => (int)($p['has_expiry'] ?? 0),
                                 'image'         => $p['image_url'] ?? '',
                                 'can_manage'    => $canManage,
                                 'can_edit'      => $canEdit,
@@ -1036,12 +1019,6 @@ $deletedCount = count($deletedProducts ?? []);
                             </td>
                             <td>
                                 <span class="prod-name-cell"><?= View::escape($p['name']) ?></span>
-                                <?php if (!empty($p['has_expiry'])): ?>
-                                    <span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;margin-left:6px;" title="Expiry & Batch Tracking Enabled">
-                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                        Exp
-                                    </span>
-                                <?php endif; ?>
                             </td>
                             <td class="col-right"><span class="prod-cost"><?= number_format((float)$p['cost'], 2) ?></span></td>
                             <td class="col-right"><span class="prod-price"><?= number_format((float)$p['selling_price'], 2) ?></span></td>
@@ -1285,11 +1262,7 @@ function renderPanel(p) {
         <div class="pdp-section">
             <div class="pdp-section-title">Classification</div>
             <div class="pdp-field-grid">
-                <div>
-                    <div class="pdp-field-label">Brand</div>
-                    <div class="pdp-field-value">${esc(p.brand)}</div>
-                </div>
-                <div>
+                <div class="pdp-field-full">
                     <div class="pdp-field-label">Category</div>
                     <div class="pdp-field-value">${esc(p.category)}</div>
                 </div>
@@ -1301,7 +1274,7 @@ function renderPanel(p) {
         </div>
 
         <div class="pdp-section">
-            <div class="pdp-section-title">Pricing & Expiry</div>
+            <div class="pdp-section-title">Pricing</div>
             <div class="pdp-field-grid">
                 <div>
                     <div class="pdp-field-label">Cost Price</div>
@@ -1310,10 +1283,6 @@ function renderPanel(p) {
                 <div>
                     <div class="pdp-field-label">Selling Price</div>
                     <div class="pdp-field-value price">${esc(p.price)}</div>
-                </div>
-                <div class="pdp-field-full">
-                    <div class="pdp-field-label">Expiry Tracking</div>
-                    <div class="pdp-field-value">${p.has_expiry ? '<span style="color:#2563eb;font-weight:700;display:inline-flex;align-items:center;gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Enabled (FEFO Priority)</span>' : '<span style="color:#64748b;">Standard Stock (No Expiry)</span>'}</div>
                 </div>
             </div>
         </div>
@@ -1376,14 +1345,13 @@ function submitDelete(productId) {
 
 /* ── Inline Filter Application (Rule 3) ── */
 function applyProductFilters() {
-    const brandId = document.getElementById('filterBrand')?.value || '';
     const categoryId = document.getElementById('filterCategory')?.value || '';
     const supplierId = document.getElementById('filterSupplier')?.value || '';
     const status = document.getElementById('filterStatus')?.value || '';
     const limit = document.getElementById('pageSizeSelect')?.value || '25';
 
     const params = new URLSearchParams(window.location.search);
-    if (brandId) params.set('brand_id', brandId); else params.delete('brand_id');
+    params.delete('brand_id');
     if (categoryId) params.set('category_id', categoryId); else params.delete('category_id');
     if (supplierId) params.set('supplier_id', supplierId); else params.delete('supplier_id');
     if (status) params.set('status', status); else params.delete('status');

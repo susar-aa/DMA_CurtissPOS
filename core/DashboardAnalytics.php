@@ -1047,6 +1047,7 @@ class DashboardAnalytics
      */
     public static function getSalesByBrand(array $filters, int $limit = 10): array
     {
+        return [];
         try {
             $dates = self::resolveDateRange($filters['preset'] ?? 'today', $filters['custom_from'] ?? null, $filters['custom_to'] ?? null);
             $isSpecial = !empty($filters['special_user']) || MaskingHelper::isSpecialUser();
@@ -1252,7 +1253,6 @@ class DashboardAnalytics
                     p.sku AS item_code,
                     p.barcode,
                     COALESCE(c.name, 'General') AS category_name,
-                    COALESCE(b.name, 'General') AS brand_name,
                     COALESCE(SUM(si.quantity), 0.00) AS units_sold,
                     COALESCE(SUM(si.line_total), 0.00) AS total_revenue,
                     COALESCE(SUM(si.quantity * si.unit_cost), 0.00) AS total_cogs,
@@ -1264,11 +1264,10 @@ class DashboardAnalytics
                 JOIN sales s ON si.sale_id = s.id
                 JOIN products p ON si.product_id = p.id
                 LEFT JOIN categories c ON p.category_id = c.id
-                LEFT JOIN brands b ON p.brand_id = b.id
                 WHERE s.status = 'completed' AND si.is_gift_card = 0
                   AND s.created_at >= :d_from AND s.created_at <= :d_to
                   $branchClause
-                GROUP BY p.id, p.name, p.sku, p.barcode, c.name, b.name
+                GROUP BY p.id, p.name, p.sku, p.barcode, c.name
                 ORDER BY total_revenue DESC
                 LIMIT $limit
             ", $params);
@@ -1294,7 +1293,6 @@ class DashboardAnalytics
                     'item_code'     => $r['item_code'],
                     'barcode'       => $r['barcode'],
                     'category'      => $r['category_name'],
-                    'brand'         => $r['brand_name'],
                     'units_sold'    => $units,
                     'revenue'       => round($rev, 2),
                     'cogs'          => round($cogs, 2),
@@ -2734,7 +2732,6 @@ class DashboardAnalytics
             'time_series'     => $timeSeries,
             'hourly_trend'    => $hourlyTrend,
             'categories'      => self::getSalesByCategory($filters, 10),
-            'brands'          => self::getSalesByBrand($filters, 10),
             'suppliers'       => self::getSalesBySupplier($filters, 10),
             'products'        => self::getProductPerformance($filters, 10),
             'cashiers'        => self::getCashierPerformance($filters),

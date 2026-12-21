@@ -236,42 +236,6 @@ try {
             echo json_encode(['success' => true, 'data' => $data]);
             break;
 
-        case 'expired_stock':
-            require_once __DIR__ . '/core/ExpiryManager.php';
-            $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-            $data = ExpiryManager::getExpiredStockReport($bId, $filters, 1, 500);
-            echo json_encode(['success' => true, 'data' => $data]);
-            break;
-
-        case 'near_expiry':
-            require_once __DIR__ . '/core/ExpiryManager.php';
-            $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-            $days = isset($_GET['days']) ? (int)$_GET['days'] : 0;
-            $data = ExpiryManager::getNearExpiryReport($bId, $days, $filters, 1, 500);
-            echo json_encode(['success' => true, 'data' => $data]);
-            break;
-
-        case 'batch_expiry_audit':
-            require_once __DIR__ . '/core/ExpiryManager.php';
-            $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-            $data = ExpiryManager::getBatchExpiryAuditReport($bId, $filters, 1, 500);
-            echo json_encode(['success' => true, 'data' => $data]);
-            break;
-
-        case 'expired_writeoff_history':
-            require_once __DIR__ . '/core/ExpiryManager.php';
-            $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-            $data = ExpiryManager::getExpiredWriteOffHistoryReport($bId, $filters, 1, 500);
-            echo json_encode(['success' => true, 'data' => $data]);
-            break;
-
-        case 'supplier_expiry_performance':
-            require_once __DIR__ . '/core/ExpiryManager.php';
-            $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-            $data = ExpiryManager::getSupplierExpiryPerformanceReport($bId);
-            echo json_encode(['success' => true, 'data' => ['items' => $data]]);
-            break;
-
         case 'discount_usage':
             $page  = (int)($_GET['page'] ?? $_POST['page'] ?? 1);
             $limit = (int)($_GET['limit'] ?? $_POST['limit'] ?? 25);
@@ -304,11 +268,11 @@ try {
             $rows = [];
 
             if ($reportType === 'sales_by_product') {
-                $headers = ['SKU', 'Product Name', 'Category', 'Brand', 'Units Sold', 'Total Sales (LKR)', 'Total Cost (LKR)', 'Gross Profit (LKR)', 'Margin (%)'];
+                $headers = ['SKU', 'Product Name', 'Category', 'Units Sold', 'Total Sales (LKR)', 'Total Cost (LKR)', 'Gross Profit (LKR)', 'Margin (%)'];
                 $data = ReportsEngine::getSalesByProduct($filters);
                 foreach ($data as $r) {
                     $rows[] = [
-                        $r['sku'], $r['product_name'], $r['category_name'], $r['brand_name'],
+                        $r['sku'], $r['product_name'], $r['category_name'],
                         $r['total_units'], number_format($r['total_sales'], 2, '.', ''),
                         number_format($r['total_cost'], 2, '.', ''), number_format($r['gross_profit'], 2, '.', ''),
                         number_format($r['profit_margin'], 2, '.', '') . '%'
@@ -417,11 +381,11 @@ try {
                     ];
                 }
             } elseif ($reportType === 'stock_valuation') {
-                $headers = ['Lot #', 'SKU', 'Product Name', 'Category', 'Brand', 'Remaining Qty', 'Unit Cost (LKR)', 'Stock Valuation (LKR)'];
+                $headers = ['Lot #', 'SKU', 'Product Name', 'Category', 'Remaining Qty', 'Unit Cost (LKR)', 'Stock Valuation (LKR)'];
                 $report = ReportsEngine::getStockValuationReport($filters);
                 foreach ($report['items'] as $r) {
                     $rows[] = [
-                        $r['lot_number'], $r['sku'], $r['name'], $r['category_name'], $r['brand_name'],
+                        $r['lot_number'], $r['sku'], $r['name'], $r['category_name'],
                         $r['remaining_qty'], number_format($r['unit_cost'], 2, '.', ''),
                         number_format($r['total_lot_valuation'], 2, '.', '')
                     ];
@@ -430,11 +394,11 @@ try {
                 $rows[] = ['TOTAL REMAINING QTY', '', '', '', '', $report['total_qty'], '', ''];
                 $rows[] = ['TOTAL STOCK VALUATION', '', '', '', '', '', '', number_format($report['total_valuation'], 2, '.', '')];
             } elseif ($reportType === 'stock_aging') {
-                $headers = ['Barcode / SKU', 'Product Name', 'Category', 'Brand', 'Status', 'On-Hand Stock', 'Cost Price (LKR)', 'Valuation (LKR)', 'Last Activity Date', 'Inactive Days', 'Aging Tier', 'Historical Records'];
+                $headers = ['Barcode / SKU', 'Product Name', 'Category', 'Status', 'On-Hand Stock', 'Cost Price (LKR)', 'Valuation (LKR)', 'Last Activity Date', 'Inactive Days', 'Aging Tier', 'Historical Records'];
                 $report = ReportsEngine::getStockAgingReport($filters);
                 foreach ($report['items'] as $r) {
                     $rows[] = [
-                        $r['barcode'], $r['name'], $r['category_name'], $r['brand_name'], strtoupper($r['status']),
+                        $r['barcode'], $r['name'], $r['category_name'], strtoupper($r['status']),
                         $r['stock_qty'], number_format($r['cost'], 2, '.', ''), number_format($r['stock_valuation'], 2, '.', ''),
                         $r['last_activity_date'] ?? 'Never', $r['inactive_days'], $r['tier_title'],
                         $r['has_history'] ? 'Yes (Has History)' : 'No (Zero History)'
@@ -553,72 +517,7 @@ try {
                         number_format($r['amount'], 2, '.', ''), $r['branch_name'], strtoupper($r['status'])
                     ];
                 }
-            } elseif ($reportType === 'expired_stock') {
-                require_once __DIR__ . '/core/ExpiryManager.php';
-                $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-                $headers = ['Lot #', 'SKU', 'Product Name', 'Batch #', 'Expiry Date', 'Days Expired', 'Qty', 'Unit Cost (LKR)', 'Loss Valuation (LKR)', 'Branch'];
-                $data = ExpiryManager::getExpiredStockReport($bId, $filters, 1, 5000);
-                foreach (($data['items'] ?? []) as $r) {
-                    $rows[] = [
-                        $r['lot_number'], $r['sku'], $r['product_name'], $r['batch_number'] ?? '-',
-                        $r['expiry_date'], $r['days_expired'], $r['current_quantity'],
-                        number_format($r['unit_cost'], 2, '.', ''), number_format($r['loss_value'], 2, '.', ''),
-                        $r['branch_name']
-                    ];
-                }
-            } elseif ($reportType === 'near_expiry') {
-                require_once __DIR__ . '/core/ExpiryManager.php';
-                $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-                $days = (int)($_GET['days'] ?? 30);
-                $headers = ['Lot #', 'SKU', 'Product Name', 'Batch #', 'Expiry Date', 'Days Remaining', 'Urgency', 'Qty', 'Unit Cost (LKR)', 'At-Risk Valuation (LKR)', 'Branch'];
-                $data = ExpiryManager::getNearExpiryReport($bId, $days, $filters, 1, 5000);
-                foreach (($data['items'] ?? []) as $r) {
-                    $rows[] = [
-                        $r['lot_number'], $r['sku'], $r['product_name'], $r['batch_number'] ?? '-',
-                        $r['expiry_date'], $r['days_until_expiry'], strtoupper($r['urgency_level']),
-                        $r['current_quantity'], number_format($r['unit_cost'], 2, '.', ''),
-                        number_format($r['total_cost'], 2, '.', ''), $r['branch_name']
-                    ];
-                }
-            } elseif ($reportType === 'batch_expiry_audit') {
-                require_once __DIR__ . '/core/ExpiryManager.php';
-                $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-                $headers = ['Lot #', 'SKU', 'Product Name', 'Batch #', 'Expiry Date', 'Status', 'Qty', 'Unit Cost (LKR)', 'Valuation (LKR)', 'Source', 'Received Date', 'Branch'];
-                $data = ExpiryManager::getBatchExpiryAuditReport($bId, $filters, 1, 5000);
-                foreach (($data['items'] ?? []) as $r) {
-                    $rows[] = [
-                        $r['lot_number'], $r['sku'], $r['product_name'], $r['batch_number'] ?? '-',
-                        $r['expiry_date'] ?? 'N/A', $r['status_label'], $r['current_quantity'],
-                        number_format($r['unit_cost'], 2, '.', ''), number_format($r['total_valuation'], 2, '.', ''),
-                        ucfirst($r['source_type'] ?? '-'), substr($r['created_at'], 0, 10), $r['branch_name']
-                    ];
-                }
-            } elseif ($reportType === 'expired_writeoff_history') {
-                require_once __DIR__ . '/core/ExpiryManager.php';
-                $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-                $headers = ['Write-Off Date', 'SKU', 'Product Name', 'Batch #', 'Expiry Date', 'Qty Written-Off', 'Unit Cost (LKR)', 'Loss (LKR)', 'Authorized By', 'Reason & Notes', 'Branch'];
-                $data = ExpiryManager::getExpiredWriteOffHistoryReport($bId, $filters, 1, 5000);
-                foreach (($data['items'] ?? []) as $r) {
-                    $rows[] = [
-                        $r['created_at'], $r['sku'], $r['product_name'], $r['batch_number'] ?? '-',
-                        $r['expiry_date'] ?? '-', $r['quantity'], number_format($r['unit_cost'], 2, '.', ''),
-                        number_format($r['total_loss'], 2, '.', ''), $r['user_name'] ?? 'System',
-                        trim(($r['reason'] ?? '') . ' ' . ($r['notes'] ?? '')), $r['branch_name']
-                    ];
-                }
-            } elseif ($reportType === 'supplier_expiry_performance') {
-                require_once __DIR__ . '/core/ExpiryManager.php';
-                $bId = (int)(!empty($filters['branch_id']) && $filters['branch_id'] !== 'all' ? $filters['branch_id'] : ($_SESSION['branch_id'] ?? 1));
-                $headers = ['Supplier Name', 'Phone', 'Total Lots Received', 'Total Qty Received', 'Active Qty', 'Expired Qty', 'Expired Loss Value (LKR)', 'Expiry Rate (%)'];
-                $data = ExpiryManager::getSupplierExpiryPerformanceReport($bId);
-                foreach ($data as $r) {
-                    $rows[] = [
-                        $r['supplier_name'], $r['phone'] ?? '-', $r['total_lots_received'],
-                        $r['total_qty_received'], $r['active_qty'], $r['expired_qty'],
-                        number_format($r['total_loss_value'], 2, '.', ''),
-                        number_format($r['expiry_rate_pct'], 2, '.', '') . '%'
-                    ];
-                }
+            } elseif ($reportType === 'kpi_performance') {
                 $headers = ['Metric Category', 'Metric Name', 'Value / Details'];
                 $kpi = ReportsEngine::getKPIPerformance($filters);
                 $rows[] = ['Sales & Revenue', 'Gross Sales Revenue', number_format($kpi['sales']['gross_sales'], 2, '.', '') . ' LKR'];

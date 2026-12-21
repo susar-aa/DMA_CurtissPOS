@@ -633,7 +633,7 @@ $hasDiff = abs($diff) > 0.001;
                         <tr>
                             <th style="width: 30px;" class="col-center">#</th>
                             <th style="text-align: left;">Product Description & SKU</th>
-                            <th style="width: 110px;" class="col-center">Batch / Expiry</th>
+                            <th style="width: 110px;" class="col-center">Batch</th>
                             <th style="width: 70px;" class="col-center">Qty Received</th>
                             <th style="width: 105px;" class="col-right">Unit Cost (LKR)</th>
                             <th style="width: 115px;" class="col-right">Line Total (LKR)</th>
@@ -659,14 +659,8 @@ $hasDiff = abs($diff) > 0.001;
                                         </div>
                                     </td>
                                     <td class="col-center font-mono" style="font-size: 7.4pt; color: #475569;">
-                                        <?php 
-                                        $hasBatch = !empty($it['batch_number']);
-                                        $hasExp = !empty($it['expiry_date']) && $it['expiry_date'] !== '0000-00-00';
-                                        if ($hasBatch || $hasExp):
-                                        ?>
-                                            <?= $hasBatch ? 'B: ' . htmlspecialchars($it['batch_number']) : '' ?>
-                                            <?= ($hasBatch && $hasExp) ? '<br>' : '' ?>
-                                            <?= $hasExp ? 'Exp: ' . date('d M Y', strtotime($it['expiry_date'])) : '' ?>
+                                        <?php if (!empty($it['batch_number'])): ?>
+                                            B: <?= htmlspecialchars($it['batch_number']) ?>
                                         <?php else: ?>
                                             <span style="color: #94a3b8;">—</span>
                                         <?php endif; ?>

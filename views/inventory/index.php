@@ -817,17 +817,6 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
             </div>
             <?php endif; ?>
 
-            <!-- Brand Filter -->
-            <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">Brand:</span>
-                <select id="filterBrand" class="curtiss-select-enhance" onchange="applyInventoryFilter()" style="height: 34px; min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #334155; background: rgba(255,255,255,0.95); border: 1px solid rgba(203,213,225,0.9); box-shadow: 0 2px 8px rgba(0,0,0,0.04); min-width: 145px;">
-                    <option value="">All Brands</option>
-                    <?php foreach ($brands as $b): ?>
-                        <option value="<?= $b['id'] ?>" <?= ((int)$filters['brand_id'] === (int)$b['id']) ? 'selected' : '' ?>><?= View::escape($b['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
             <!-- Category Filter -->
             <div style="display: flex; align-items: center; gap: 6px;">
                 <span style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">Category:</span>
@@ -852,7 +841,7 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
 
             <!-- Reset Filter Button -->
             <?php 
-                $hasActiveFilters = !empty($filters['stock_status']) || (!empty($filters['sort']) && $filters['sort'] !== 'a_z') || !empty($filters['brand_id']) || !empty($filters['category_id']) || !empty($filters['supplier_id']) || !empty($filters['status']) || !empty($filters['search']); 
+                $hasActiveFilters = !empty($filters['stock_status']) || (!empty($filters['sort']) && $filters['sort'] !== 'a_z') || !empty($filters['category_id']) || !empty($filters['supplier_id']) || !empty($filters['status']) || !empty($filters['search']); 
             ?>
             <?php if ($hasActiveFilters): ?>
                 <a href="inventory.php<?= $isDeletedView ? '?view=deleted' : '' ?>" class="inv-btn" style="height: 34px; min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 11px; font-weight: 700; text-decoration: none; color: #dc2626; background: #fef2f2; border: 1px solid #fca5a5;">
@@ -895,14 +884,6 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                 </select>
                 <button type="button" class="prod-bulk-btn prod-bulk-btn-neutral" onclick="submitBulkAction('apply_category')">Apply</button>
 
-                <select id="bulkBrandSelect" class="prod-bulk-select">
-                    <option value="">Move Brand...</option>
-                    <?php foreach ($brands as $b): ?>
-                        <option value="<?= $b['id'] ?>"><?= View::escape($b['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button type="button" class="prod-bulk-btn prod-bulk-btn-neutral" onclick="submitBulkAction('apply_brand')">Apply</button>
-
                 <select id="bulkSupplierSelect" class="prod-bulk-select">
                     <option value="">Set Supplier...</option>
                     <?php foreach ($suppliers as $sup): ?>
@@ -931,7 +912,6 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                         </th>
                         <th class="col-left" style="width: 130px;">Barcode</th>
                         <th class="col-left" style="min-width: 180px;">Product Name</th>
-                        <th class="col-left" style="width: 120px;">Brand</th>
                         <th class="col-left" style="width: 120px;">Category</th>
                         <th class="col-left" style="width: 130px;">Supplier</th>
                         <th class="col-right" style="width: 110px;">Cost (LKR)</th>
@@ -945,7 +925,7 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                 <tbody id="inventoryTableBody">
                     <?php if (empty($inventory)): ?>
                         <tr id="noRecordsRow">
-                            <td colspan="12" style="text-align: center; padding: 48px 16px; color: #64748b;">
+                            <td colspan="11" style="text-align: center; padding: 48px 16px; color: #64748b;">
                                 <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">No products or inventory records found</div>
                                 <div style="font-size: 12px; color: #94a3b8;">Try adjusting your search criteria, clearing filters, or adding a new product.</div>
                             </td>
@@ -965,7 +945,7 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                             <tr class="inv-row" 
                                 onclick='openItemDualDrawer(<?= htmlspecialchars(json_encode($item), ENT_QUOTES, "UTF-8") ?>)'
                                 data-product-id="<?= (int)$item['product_id'] ?>"
-                                data-search="<?= htmlspecialchars(strtolower(($item['barcode'] ?? '') . ' ' . $item['product_name'] . ' ' . ($item['brand_name'] ?? '') . ' ' . ($item['category_name'] ?? '') . ' ' . ($item['supplier_name'] ?? '') . ' ' . $costFormatted . ' ' . $priceFormatted . ' ' . $qtyFormatted . ' LKR ' . $costFormatted . ' LKR ' . $priceFormatted . ' Rs. ' . $costFormatted . ' Rs. ' . $priceFormatted), ENT_QUOTES, 'UTF-8') ?>">
+                                data-search="<?= htmlspecialchars(strtolower(($item['barcode'] ?? '') . ' ' . $item['product_name'] . ' ' . ($item['category_name'] ?? '') . ' ' . ($item['supplier_name'] ?? '') . ' ' . $costFormatted . ' ' . $priceFormatted . ' ' . $qtyFormatted . ' LKR ' . $costFormatted . ' LKR ' . $priceFormatted . ' Rs. ' . $costFormatted . ' Rs. ' . $priceFormatted), ENT_QUOTES, 'UTF-8') ?>">
                                 
                                 <!-- Multi-select Checkbox -->
                                 <td class="col-check" onclick="event.stopPropagation();">
@@ -987,11 +967,6 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                                         <?php endif; ?>
                                         <div style="font-weight: 700; color: #0f172a; font-size: 12.5px;"><?= View::escape($item['product_name']) ?></div>
                                     </div>
-                                </td>
-
-                                <!-- Brand Column -->
-                                <td class="col-left">
-                                    <span class="inv-code-pill"><?= View::escape(!empty($item['brand_name']) && $item['brand_name'] !== 'Unassigned' ? $item['brand_name'] : '—') ?></span>
                                 </td>
 
                                 <!-- Category Column -->
@@ -1090,7 +1065,6 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                                         $lotNum,
                                         $lot['barcode'] ?? '',
                                         $lot['batch_number'] ?? '',
-                                        $lot['expiry_date'] ?? '',
                                         $item['product_name'],
                                         $sourceLabel,
                                         $lotCostFormatted,
@@ -1124,14 +1098,8 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                                                 <?php if (!empty($lot['batch_number'])): ?>
                                                     <span style="font-size: 10px; background: #e2e8f0; color: #334155; padding: 1px 6px; border-radius: 4px; font-weight: 700;">Batch: <?= View::escape($lot['batch_number']) ?></span>
                                                 <?php endif; ?>
-                                                <?php if (!empty($lot['expiry_date'])): ?>
-                                                    <span style="font-size: 10px; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 4px; font-weight: 700;">Exp: <?= View::escape($lot['expiry_date']) ?></span>
-                                                <?php endif; ?>
                                             </div>
                                         </td>
-
-                                        <!-- Brand -->
-                                        <td class="col-left" style="color: #94a3b8; font-size: 11.5px;">—</td>
 
                                         <!-- Category -->
                                         <td class="col-left" style="color: #94a3b8; font-size: 11.5px;">—</td>
@@ -1249,10 +1217,6 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                     <div style="display: flex; justify-content: space-between; font-size: 0.8rem; padding: 6px 0; border-bottom: 1px solid #f1f5f9;">
                         <span style="color: #64748b;">Barcode:</span>
                         <strong id="drawerBarcode" style="color: #0f172a; font-family: monospace;">-</strong>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; padding: 6px 0; border-bottom: 1px solid #f1f5f9;">
-                        <span style="color: #64748b;">Brand:</span>
-                        <span id="drawerBrand" class="inv-code-pill">-</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; font-size: 0.8rem; padding: 6px 0; border-bottom: 1px solid #f1f5f9;">
                         <span style="color: #64748b;">Category:</span>
@@ -1524,13 +1488,12 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                                 <th style="width: 110px; text-align: right;">Unit Cost (LKR) *</th>
                                 <th style="width: 120px; text-align: right;">Selling Price (LKR) *</th>
                                 <th style="width: 110px; text-align: right;">Subtotal (LKR)</th>
-                                <th style="width: 100px; text-align: center;">Expiry</th>
                                 <th style="width: 50px; text-align: center;">Act</th>
                             </tr>
                         </thead>
                         <tbody id="qg_items_body">
                             <tr id="qg_empty_row">
-                                <td colspan="8" style="text-align: center; padding: 36px 16px; color: #94a3b8; font-weight: 600;">
+                                <td colspan="7" style="text-align: center; padding: 36px 16px; color: #94a3b8; font-weight: 600;">
                                     No products added yet. Use the search bar above or scan a barcode to add items.
                                 </td>
                             </tr>
@@ -1606,7 +1569,6 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
     <input type="hidden" name="bulk_type" id="bulk_type_input">
     <input type="hidden" name="product_ids" id="bulk_product_ids_input">
     <input type="hidden" name="bulk_category_id" id="bulk_category_id_input">
-    <input type="hidden" name="bulk_brand_id" id="bulk_brand_id_input">
     <input type="hidden" name="bulk_supplier_id" id="bulk_supplier_id_input">
     <input type="hidden" name="csrf_token" value="<?= Auth::generateCsrfToken() ?>">
 </form>
@@ -1777,12 +1739,9 @@ $canViewValuation = Auth::isSuperAdmin() || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE
                     <!-- Lot reuse info -->
                 </div>
 
-                <!-- Expiry Date & Batch (Only if product has expiry) -->
-                <div id="qgExpiryRow" style="display: none; grid-template-columns: 1fr 1fr; gap: 12px;">
-                    <div>
-                        <label style="display: block; font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em;">Expiry Date <span style="color: #ef4444;">*</span></label>
-                        <input type="date" id="qgExpiryDate" style="width: 100%; height: 40px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 0 12px; font-size: 13px; color: #0f172a; outline: none; background: #ffffff; box-sizing: border-box;">
-                    </div>
+                <!-- Batch Reference -->
+                <div id="qgExpiryRow" style="display: none; grid-template-columns: 1fr; gap: 12px;">
+                    <input type="hidden" id="qgExpiryDate" value="">
                     <div>
                         <label style="display: block; font-size: 11.5px; font-weight: 800; color: #0f172a; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em;">Batch Reference</label>
                         <input type="text" id="qgBatchNumber" style="width: 100%; height: 40px; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 0 12px; font-size: 13px; color: #0f172a; outline: none; background: #ffffff; box-sizing: border-box;" placeholder="e.g. BATCH-2026-01">
@@ -1864,7 +1823,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function registerBottomSearch() {
         if (window.CurtissNav && window.CurtissNav.enablePageSearch) {
             window.CurtissNav.enablePageSearch({
-                placeholder: 'Search barcode, product, brand, category, supplier, amount...',
+                placeholder: 'Search barcode, product, category, supplier, amount...',
                 initialValue: <?= json_encode($filters['search'] ?? '') ?>,
                 onSearch: function(query) {
                     filterInventoryTableRealtime(query);
@@ -1904,7 +1863,6 @@ function applyInventoryFilter() {
     const sort = document.getElementById('filterSort') ? document.getElementById('filterSort').value : '';
     const statusEl = document.getElementById('filterStatus');
     const status = statusEl ? statusEl.value : '';
-    const brand = document.getElementById('filterBrand') ? document.getElementById('filterBrand').value : '';
     const cat = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : '';
     const sup = document.getElementById('filterSupplier') ? document.getElementById('filterSupplier').value : '';
     const limit = document.getElementById('tableLimitSelect') ? document.getElementById('tableLimitSelect').value : 25;
@@ -1913,7 +1871,7 @@ function applyInventoryFilter() {
     if (stockStatus) params.set('stock_status', stockStatus); else params.delete('stock_status');
     if (sort && sort !== 'a_z') params.set('sort', sort); else params.delete('sort');
     if (status) params.set('status', status); else params.delete('status');
-    if (brand) params.set('brand_id', brand); else params.delete('brand_id');
+    params.delete('brand_id');
     if (cat) params.set('category_id', cat); else params.delete('category_id');
     if (sup) params.set('supplier_id', sup); else params.delete('supplier_id');
     if (limit) params.set('limit', limit); else params.delete('limit');
@@ -1987,7 +1945,7 @@ function filterInventoryTableRealtime(query) {
             clientEmpty = document.createElement('tr');
             clientEmpty.id = 'clientSearchEmptyRow';
             clientEmpty.innerHTML = `
-                <td colspan="12" style="text-align: center; padding: 36px 16px; color: #64748b;">
+                <td colspan="11" style="text-align: center; padding: 36px 16px; color: #64748b;">
                     <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">No items matching "${esc(query)}" on this page</div>
                     <div style="font-size: 12px; margin-bottom: 12px;">Press <kbd style="background:#f1f5f9; padding:2px 6px; border-radius:4px; border:1px solid #cbd5e1; font-weight:700;">Enter</kbd> to search the entire branch inventory, or click below:</div>
                     <button type="button" onclick="executeServerInventorySearch('${encodeURIComponent(query)}')" class="inv-btn inv-btn-primary" style="height: 30px; font-size: 11.5px;">Search Entire Branch Inventory</button>
@@ -2077,19 +2035,12 @@ function submitBulkAction(type) {
     }
 
     let extraCat = 0;
-    let extraBrand = 0;
     let extraSup = 0;
 
     if (type === 'apply_category') {
         extraCat = parseInt(document.getElementById('bulkCategorySelect').value) || 0;
         if (extraCat <= 0) {
             alert('Please choose a category from the dropdown to apply.');
-            return;
-        }
-    } else if (type === 'apply_brand') {
-        extraBrand = parseInt(document.getElementById('bulkBrandSelect').value) || 0;
-        if (extraBrand <= 0) {
-            alert('Please choose a brand from the dropdown to apply.');
             return;
         }
     } else if (type === 'apply_supplier') {
@@ -2103,7 +2054,6 @@ function submitBulkAction(type) {
     document.getElementById('bulk_type_input').value = type;
     document.getElementById('bulk_product_ids_input').value = ids.join(',');
     document.getElementById('bulk_category_id_input').value = extraCat;
-    document.getElementById('bulk_brand_id_input').value = extraBrand;
     document.getElementById('bulk_supplier_id_input').value = extraSup;
 
     document.getElementById('bulkActionForm').submit();
@@ -2717,17 +2667,13 @@ function openQuickGrnForProduct(item) {
         document.getElementById('qgMargin').value = '';
     }
 
-    // Expiry row
+    // Batch row hidden by default
     const expiryRow = document.getElementById('qgExpiryRow');
     const expiryInput = document.getElementById('qgExpiryDate');
-    if (parseInt(item.has_expiry) === 1) {
-        expiryRow.style.display = 'grid';
-        expiryInput.required = true;
-        expiryInput.value = '';
-        document.getElementById('qgBatchNumber').value = '';
-    } else {
-        expiryRow.style.display = 'none';
+    if (expiryRow) expiryRow.style.display = 'none';
+    if (expiryInput) {
         expiryInput.required = false;
+        expiryInput.value = '';
     }
 
     document.getElementById('qgInvoiceNo').value = '';
@@ -2808,7 +2754,7 @@ async function toggleProductLots(productId) {
         loadingRow.className = 'lot-child-row';
         loadingRow.setAttribute('data-parent-id', productId);
         loadingRow.innerHTML = `
-            <td colspan="12" style="padding: 12px 20px; background: #f0f7ff; border-left: 4px solid #0284c7; color: #0284c7; font-size: 12px; font-weight: 700;">
+            <td colspan="11" style="padding: 12px 20px; background: #f0f7ff; border-left: 4px solid #0284c7; color: #0284c7; font-size: 12px; font-weight: 700;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation: spin 1s linear infinite;"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
                     <span>Loading active product lots...</span>
@@ -2864,7 +2810,6 @@ async function toggleProductLots(productId) {
         const qtyFormatted = parseFloat(lot.remaining_quantity || 0).toFixed(2);
         const lotNum = lot.lot_number || `LOT-${lot.id}`;
         const batchInfo = lot.batch_number ? `<span style="font-size: 10px; background: #e2e8f0; color: #334155; padding: 1px 6px; border-radius: 4px; font-weight: 700;">Batch: ${esc(lot.batch_number)}</span>` : '';
-        const expInfo = lot.expiry_date ? `<span style="font-size: 10px; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 4px; font-weight: 700;">Exp: ${esc(lot.expiry_date)}</span>` : '';
         const sourceLabel = (lot.source_type || 'GRN').replace(/_/g, ' ');
 
         lotRow.innerHTML = `
@@ -2879,11 +2824,8 @@ async function toggleProductLots(productId) {
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                     <span style="font-size: 12px; font-weight: 700; color: #1e293b;">↳ Lot #${esc(lotNum)}</span>
                     ${batchInfo}
-                    ${expInfo}
                 </div>
             </td>
-            <!-- Brand -->
-            <td class="col-left" style="color: #94a3b8; font-size: 11.5px;">—</td>
             <!-- Category -->
             <td class="col-left" style="color: #94a3b8; font-size: 11.5px;">—</td>
             <!-- Supplier (Omitted from lot row) -->
@@ -3038,13 +2980,7 @@ async function handleQuickGrnSubmit(e) {
     }
     const cost = parseFloat(document.getElementById('qgCostPrice').value) || 0;
     const sp = parseFloat(document.getElementById('qgSellingPrice').value) || 0;
-    const expiry = document.getElementById('qgExpiryDate').value;
     const batch = document.getElementById('qgBatchNumber') ? document.getElementById('qgBatchNumber').value.trim() : '';
-
-    if (currentQgProduct && parseInt(currentQgProduct.has_expiry) === 1 && !expiry) {
-        alert('Expiry Date is required for expiry-controlled products.');
-        return;
-    }
 
     const submitBtn = document.getElementById('btnSubmitQuickGrn');
     submitBtn.disabled = true;
@@ -3061,7 +2997,6 @@ async function handleQuickGrnSubmit(e) {
                 quantity: qty,
                 unit_cost: cost,
                 selling_price: sp,
-                expiry_date: expiry || null,
                 batch_number: batch || null
             }
         ]
@@ -3150,7 +3085,6 @@ async function openItemDualDrawer(item) {
     document.getElementById('drawerCostVal').textContent = parseFloat(item.default_cost || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
     document.getElementById('drawerPriceVal').textContent = parseFloat(item.default_price || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
     document.getElementById('drawerBarcode').textContent = item.barcode || '—';
-    document.getElementById('drawerBrand').textContent = item.brand_name || 'Unassigned';
     document.getElementById('drawerCategory').textContent = item.category_name || 'Uncategorized';
     document.getElementById('drawerSupplier').textContent = item.supplier_name || 'Unassigned';
     document.getElementById('drawerThreshold').textContent = parseFloat(item.low_stock_threshold || 10).toFixed(2);
@@ -3266,7 +3200,6 @@ async function reloadDrawerLots(productId) {
 
                     <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748b;">
                         <span>Batch: <strong style="color: #334155;">${esc(l.batch_number || '—')}</strong></span>
-                        <span>Exp: <strong style="color: ${l.expiry_date ? '#b91c1c' : '#334155'};">${esc(l.expiry_date || 'N/A')}</strong></span>
                     </div>
                 </div>
             `;
@@ -3550,7 +3483,7 @@ function renderQuickGrnItems() {
     if (quickGrnCart.length === 0) {
         tbody.innerHTML = `
             <tr id="qg_empty_row">
-                <td colspan="8" style="text-align: center; padding: 36px 16px; color: #94a3b8; font-weight: 600;">
+                <td colspan="7" style="text-align: center; padding: 36px 16px; color: #94a3b8; font-weight: 600;">
                     No products added yet. Use the search bar above or scan a barcode to add items.
                 </td>
             </tr>
@@ -3579,9 +3512,6 @@ function renderQuickGrnItems() {
                 </td>
                 <td style="text-align: right; font-family: monospace; font-weight: 800; color: #0f172a;">
                     ${sub}
-                </td>
-                <td style="text-align: center;">
-                    <input type="date" value="${it.expiry_date}" class="inv-input" style="height: 30px; font-size: 11px; width: 115px; padding: 0 4px;" onchange="updateQgItem(${idx}, 'expiry_date', this.value)">
                 </td>
                 <td style="text-align: center;">
                     <button type="button" onclick="removeQgItem(${idx})" style="background: none; border: none; color: #dc2626; font-size: 1.1rem; cursor: pointer; padding: 2px 6px;">&times;</button>

@@ -284,7 +284,6 @@
                             $searchBlob = implode(' ', [
                                 $p['product_name'],
                                 $p['barcode'] ?? '',
-                                $p['brand_name'] ?? '',
                                 $p['category_name'] ?? '',
                                 number_format($cost, 2),
                                 (string)$cost,
@@ -370,10 +369,9 @@
                     <strong id="drawerTotalStock" style="color: #0f172a; font-family: ui-monospace, monospace; font-size: 0.95rem;">0.00</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
-                    <span style="color: #64748b;">Brand / Category:</span>
+                    <span style="color: #64748b;">Category:</span>
                     <div>
-                        <span id="drawerBrand" class="inv-badge-brand">-</span>
-                        <span id="drawerCategory" class="inv-badge-cat" style="margin-left: 4px;">-</span>
+                        <span id="drawerCategory" class="inv-badge-cat">-</span>
                     </div>
                 </div>
             </div>
@@ -508,7 +506,6 @@ function openProductLotsDrawer(product) {
     document.getElementById('drawerProdTitle').textContent = product.product_name;
     document.getElementById('drawerProdSku').textContent = 'SKU: ' + (product.sku || 'N/A') + ' | Barcode: ' + (product.barcode || '-');
     document.getElementById('drawerTotalStock').textContent = parseFloat(product.total_lot_stock || 0).toFixed(2);
-    document.getElementById('drawerBrand').textContent = product.brand_name || 'Unassigned';
     document.getElementById('drawerCategory').textContent = product.category_name || 'Uncategorized';
 
     const lotsContainer = document.getElementById('drawerLotsContainer');

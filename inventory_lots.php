@@ -44,7 +44,6 @@ foreach ($rawLots as $lot) {
             'product_name'      => $lot['product_name'],
             'barcode'           => $lot['barcode'] ?? '',
             'sku'               => $lot['sku'] ?? 'N/A',
-            'brand_name'        => $lot['brand_name'] ?? 'Unassigned',
             'category_name'     => $lot['category_name'] ?? 'Uncategorized',
             'default_cost'      => (float)($lot['cost'] ?? 0),
             'default_price'     => (float)($lot['selling_price'] ?? 0),
@@ -75,7 +74,6 @@ if ($search !== '') {
         $textMatch = str_contains(strtolower($p['product_name']), $searchLower)
             || str_contains(strtolower($p['barcode']), $searchLower)
             || str_contains(strtolower($p['sku']), $searchLower)
-            || str_contains(strtolower($p['brand_name']), $searchLower)
             || str_contains(strtolower($p['category_name']), $searchLower)
             || str_contains(strtolower($lotsCount . ' active lots'), $searchLower);
 

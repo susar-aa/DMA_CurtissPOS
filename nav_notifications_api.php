@@ -210,50 +210,6 @@ try {
         }
     }
 
-    // ─── 5. FEFO Batch Expiry Alerts (Expired & Expiring within 30 days) ──────
-    if (Auth::hasRole(ROLE_SUPER_ADMIN, ROLE_ADMIN, ROLE_MANAGER, ROLE_ACCOUNTANT)) {
-        $stmt = $pdo->prepare("
-            SELECT 
-                SUM(CASE WHEN expiry_date < CURDATE() THEN 1 ELSE 0 END) AS expired_cnt,
-                SUM(CASE WHEN expiry_date >= CURDATE() AND expiry_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) AS soon_cnt
-            FROM product_lots
-            WHERE branch_id = :bid
-              AND remaining_quantity > 0
-              AND status = 'active'
-              AND expiry_date IS NOT NULL
-        ");
-        $stmt->execute([':bid' => $branchId]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($row && (int)($row['expired_cnt'] ?? 0) > 0) {
-            $notifications[] = [
-                'id'         => 'lots_expired',
-                'title'      => 'Expired Lots in Stock',
-                'badge'      => 'Expired',
-                'text'       => (int)$row['expired_cnt'] . ' lot batch(es) have expired and must be removed.',
-                'time_label' => 'Expiry',
-                'url'        => 'expired_stock.php',
-                'type'       => 'critical',
-                'icon'       => '⏳',
-                'unread'     => true,
-            ];
-        }
-
-        if ($row && (int)($row['soon_cnt'] ?? 0) > 0) {
-            $notifications[] = [
-                'id'         => 'lots_expiring_soon',
-                'title'      => 'Batches Expiring Soon',
-                'badge'      => 'FEFO 30d',
-                'text'       => (int)$row['soon_cnt'] . ' lot batch(es) will expire within the next 30 days.',
-                'time_label' => 'Expiry',
-                'url'        => 'expired_stock.php',
-                'type'       => 'warning',
-                'icon'       => '⏳',
-                'unread'     => true,
-            ];
-        }
-    }
-
     // ─── 6. Customer Cheques Due for Banking ──────────────────────────────────
     if (Auth::hasPermission('view_cheques') || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE_ADMIN, ROLE_ACCOUNTANT, ROLE_MANAGER)) {
         $stmt = $pdo->prepare("

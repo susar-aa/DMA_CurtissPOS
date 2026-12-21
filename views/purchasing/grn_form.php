@@ -522,7 +522,7 @@ $nextGrnNumber = $nextGrnNumber ?? ($grnData['grn_number'] ?? '');
                         <tr>
                             <th style="width: 36px; text-align: center;">#</th>
                             <th style="width: 28%; text-align: left;">PRODUCT / VARIATION</th>
-                            <th style="width: 14%; text-align: left;">EXPIRY & BATCH</th>
+                            <th style="width: 14%; text-align: left;">BATCH</th>
                             <th style="width: 10%; text-align: center;">RECEIVED QTY</th>
                             <th style="width: 14%; text-align: right;">UNIT COST (LKR)</th>
                             <th style="width: 14%; text-align: right;">SELLING PRICE (LKR)</th>
@@ -817,13 +817,6 @@ function selectProductByIndex(idx) {
 
 let currentExpiryProduct = null;
 
-// Helper to reliably test expiry tracking across string, int, boolean representations
-function isProductExpiryTracked(prod) {
-    if (!prod) return false;
-    const exp = prod.has_expiry;
-    return exp === 1 || exp === '1' || exp === true || exp === 'true' || parseInt(exp, 10) === 1;
-}
-
 // Add Product to Cart Table
 function addProductToCart(prod) {
     if (!prod) return;
@@ -831,14 +824,8 @@ function addProductToCart(prod) {
     searchInput.value = '';
     highlightedIdx = -1;
 
-    // If product has expiry enabled, open modal to capture expiry date
-    if (isProductExpiryTracked(prod)) {
-        openExpiryModal(prod);
-        return;
-    }
-
-    // If non-expiry item already exists in cart, increment quantity
-    const existing = cartItems.find(it => it.product_id === prod.id && !it.has_expiry);
+    // If item already exists in cart, increment quantity
+    const existing = cartItems.find(it => it.product_id === prod.id);
     if (existing) {
         existing.quantity += 1;
         renderCartTable();
@@ -852,8 +839,6 @@ function addProductToCart(prod) {
         product_id: prod.id,
         name: prod.name,
         sku: prod.sku || '',
-        has_expiry: 0,
-        expiry_date: '',
         batch_number: '',
         quantity: 1,
         unit_cost: parseFloat(prod.cost || 0),
@@ -1048,22 +1033,12 @@ function renderCartTable() {
                 <td>
                     <div style="font-weight: 700; color: #0f172a; font-size: 0.83rem; display: flex; align-items: center; gap: 6px;">
                         <span>${it.name}</span>
-                        ${it.has_expiry ? '<span style="font-size: 9px; font-weight: 800; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 4px; padding: 1px 4px;">EXP</span>' : ''}
                     </div>
                     <div style="font-size: 0.70rem; color: #64748b; font-family: monospace;">SKU: ${it.sku || '—'}</div>
                     <input type="hidden" name="items[${idx}][product_id]" value="${it.product_id}">
                 </td>
                 <td>
-                    ${it.has_expiry ? `
-                        <div style="display: flex; flex-direction: column; gap: 3px;">
-                            <input type="date" name="items[${idx}][expiry_date]" id="exp_input_${it.uid}" value="${it.expiry_date || ''}" required min="<?= date('Y-m-d') ?>" style="width: 110px; height: 26px; font-size: 0.72rem; border: 1px solid #93c5fd; border-radius: 5px; padding: 0 4px; background: #eff6ff; color: #1e40af; font-weight: 700;" onchange="updateItemExpiry('${it.uid}', this.value)" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); focusRowQty('${it.uid}'); }" title="Expiry Date (Required)">
-                            <input type="text" name="items[${idx}][batch_number]" id="batch_input_${it.uid}" placeholder="Batch #" value="${it.batch_number || ''}" style="width: 110px; height: 24px; font-size: 0.70rem; border: 1px solid #cbd5e1; border-radius: 5px; padding: 0 6px;" onchange="updateItemBatch('${it.uid}', this.value)" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); focusRowQty('${it.uid}'); }">
-                        </div>
-                    ` : `
-                        <span style="display: inline-block; padding: 2px 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 0.70rem; color: #94a3b8;">No Expiry</span>
-                        <input type="hidden" name="items[${idx}][expiry_date]" value="">
-                        <input type="hidden" name="items[${idx}][batch_number]" value="">
-                    `}
+                    <input type="text" name="items[${idx}][batch_number]" id="batch_input_${it.uid}" placeholder="Batch #" value="${it.batch_number || ''}" style="width: 110px; height: 26px; font-size: 0.72rem; border: 1px solid #cbd5e1; border-radius: 5px; padding: 0 6px;" onchange="updateItemBatch('${it.uid}', this.value)" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); focusRowQty('${it.uid}'); }">
                 </td>
                 <td style="text-align: center;">
                     <input type="number" name="items[${idx}][quantity]" id="qty_input_${it.uid}" min="0.01" step="any" value="${it.quantity}" style="width: 75px; height: 30px; text-align: center; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; font-family: monospace; font-size: 0.82rem;" oninput="updateItemQty('${it.uid}', this.value)" onkeydown="handleQtyKeydown(event, '${it.uid}')">
@@ -1198,16 +1173,6 @@ function submitGrnForm() {
         alert('Please add at least one product item to the Goods Received Note.');
         searchInput.focus();
         return;
-    }
-
-    // Validate expiry dates for items that require expiry
-    for (let it of cartItems) {
-        if (it.has_expiry && !it.expiry_date) {
-            alert(`Expiry Date is required for expiry-tracked product: "${it.name}"`);
-            const expInput = document.getElementById(`exp_input_${it.uid}`) || document.getElementById(`exp_input_${it.product_id}`);
-            if (expInput) expInput.focus();
-            return;
-        }
     }
 
     isSubmitting = true;

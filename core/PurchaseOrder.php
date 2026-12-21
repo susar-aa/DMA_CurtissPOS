@@ -143,7 +143,7 @@ class PurchaseOrder
             if (!$po) return null;
 
             $items = Database::fetchAll("
-                SELECT poi.*, p.name AS product_name, p.sku, p.barcode, p.has_expiry, p.status AS product_status
+                SELECT poi.*, p.name AS product_name, p.sku, p.barcode, p.status AS product_status
                 FROM purchase_order_items poi
                 JOIN products p ON poi.product_id = p.id
                 WHERE poi.po_id = :po_id

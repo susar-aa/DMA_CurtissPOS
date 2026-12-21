@@ -94,7 +94,7 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
         <?php endif; ?>
 
         <!-- Customers & Credit -->
-        <?php if (Auth::hasPermission('customers.view') || Auth::hasPermission('customers.pay') || Auth::hasPermission('vouchers.view')): ?>
+        <?php if (Auth::hasPermission('customers.view') || Auth::hasPermission('customers.pay')): ?>
         <div class="nav-section-title">Customers & Credit</div>
 
         <?php if (Auth::hasPermission('customers.view')): ?>
@@ -123,17 +123,6 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
         </a>
         <?php endif; ?>
 
-        <?php if (Auth::hasPermission('vouchers.view')): ?>
-        <a href="vouchers.php" class="nav-item <?= ($currentScript === 'vouchers.php') ? 'active' : '' ?>">
-            <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20 12V8H4v4a2 2 0 1 0 0 4v4h16v-4a2 2 0 1 0 0-4z"></path>
-                    <path d="M12 12v.01"></path>
-                </svg>
-            </span>
-            <span>Gift Vouchers</span>
-        </a>
-        <?php endif; ?>
         <?php endif; ?>
 
         <!-- Purchasing & GRN -->
@@ -217,7 +206,7 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
         <?php endif; ?>
 
         <!-- Inventory Foundation -->
-        <?php if (Auth::hasPermission('inventory.view') || Auth::hasPermission('products.view') || Auth::hasPermission('barcode_labels.view') || Auth::hasPermission('barcode_labels.print') || Auth::hasPermission('inventory.lots') || Auth::hasPermission('view_stock_ledger') || Auth::hasPermission('view_stock_transfers') || Auth::hasPermission('manage_stock_adjustments') || Auth::hasPermission('manage_damaged_stock') || Auth::hasPermission('manage_stock_audits') || Auth::hasPermission('brands.view') || Auth::hasPermission('brands.manage') || Auth::hasPermission('categories.view') || Auth::hasPermission('categories.manage')): ?>
+        <?php if (Auth::hasPermission('inventory.view') || Auth::hasPermission('products.view') || Auth::hasPermission('barcode_labels.view') || Auth::hasPermission('barcode_labels.print') || Auth::hasPermission('inventory.lots') || Auth::hasPermission('view_stock_ledger') || Auth::hasPermission('view_stock_transfers') || Auth::hasPermission('manage_stock_adjustments') || Auth::hasPermission('manage_damaged_stock') || Auth::hasPermission('manage_stock_audits') || Auth::hasPermission('categories.view') || Auth::hasPermission('categories.manage')): ?>
         <div class="nav-section-title">Inventory & Stock</div>
 
         <?php if (Auth::hasPermission('inventory.view') || Auth::hasPermission('products.view')): ?>
@@ -229,18 +218,6 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </svg>
             </span>
             <span>Inventory</span>
-        </a>
-        <?php endif; ?>
-
-        <?php if (Auth::hasPermission('brands.view') || Auth::hasPermission('brands.manage')): ?>
-        <a href="brands.php" class="nav-item <?= ($currentScript === 'brands.php') ? 'active' : '' ?>">
-            <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
-                </svg>
-            </span>
-            <span>Brands</span>
         </a>
         <?php endif; ?>
 
@@ -344,18 +321,6 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </svg>
             </span>
             <span>Damaged & Wastage</span>
-        </a>
-        <?php endif; ?>
-
-        <?php if (!Auth::isSpecialUser() && (Auth::hasPermission('expired_stock.view') || Auth::hasPermission('expired_stock.manage') || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE_ADMIN, ROLE_MANAGER))): ?>
-        <a href="expired_stock.php" class="nav-item <?= ($currentScript === 'expired_stock.php') ? 'active' : '' ?>">
-            <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 14 14"></polyline>
-                </svg>
-            </span>
-            <span>Expired Stock</span>
         </a>
         <?php endif; ?>
 
@@ -504,16 +469,6 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </svg>
             </span>
             <span>Bank Accounts & Deposits</span>
-        </a>
-
-        <a href="card_machines.php" class="nav-item <?= ($currentScript === 'card_machines.php') ? 'active' : '' ?>">
-            <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                    <line x1="2" y1="10" x2="22" y2="10"></line>
-                </svg>
-            </span>
-            <span>Card Machines</span>
         </a>
         <?php endif; ?>
 

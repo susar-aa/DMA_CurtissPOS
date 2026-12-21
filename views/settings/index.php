@@ -1,14 +1,13 @@
 <?php
 /**
  * Curtiss POS - System Settings View
- * Includes General Business Details, Security Controls, and KOKO Payments API Gateway Config
+ * Includes General Business Details, Security Controls, and Printer Configuration
  */
-$kokoWebhookUrl = (isset($_SERVER['HTTP_HOST']) ? (isset($_SERVER['HTTPS']) ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] : '') . '/POS/koko_api.php?action=webhook';
 ?>
 <div class="page-header">
     <div>
         <h1 class="page-title">System Configuration</h1>
-        <p class="page-subtitle">Central settings repository architecture and payment gateway parameters</p>
+        <p class="page-subtitle">Central settings repository architecture and system parameters</p>
     </div>
 </div>
 
@@ -189,230 +188,8 @@ $kokoWebhookUrl = (isset($_SERVER['HTTP_HOST']) ? (isset($_SERVER['HTTPS']) ? 'h
             </div>
         </div>
 
-        <!-- Right Column: KOKO Payment Gateway API Configuration -->
+        <!-- Right Column: Label Printer Configuration -->
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-            <div class="card" style="border: 2px solid #0284c7; background: #ffffff;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.85rem;">
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span style="background: #0284c7; color: #fff; font-size: 0.75rem; font-weight: 900; padding: 2px 8px; border-radius: 6px; letter-spacing: 0.5px;">BNPL</span>
-                            <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0;">KOKO Payments API Gateway</h3>
-                        </div>
-                        <small style="color: #64748b; font-size: 0.8rem; display: block; margin-top: 2px;">
-                            Configure Sri Lanka Buy Now Pay Later 3-installment gateway credentials & modes
-                        </small>
-                    </div>
-                    <div>
-                        <span class="badge" style="background: <?= Settings::get('koko_enabled', '1') === '1' ? '#dcfce7; color: #15803d;' : '#fee2e2; color: #b91c1c;' ?> font-weight: 800; font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;">
-                            <?= Settings::get('koko_enabled', '1') === '1' ? 'Active Gateway' : 'Disabled' ?>
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Enable / Disable Toggle -->
-                <div class="form-group">
-                    <label class="form-label">Enable KOKO Payment Method in POS</label>
-                    <select name="settings[koko_enabled]" class="form-control" style="font-weight: 700;">
-                        <option value="1" <?= Settings::get('koko_enabled', '1') === '1' ? 'selected' : '' ?>>Enabled (Available in POS Settlement Modal)</option>
-                        <option value="0" <?= Settings::get('koko_enabled', '1') === '0' ? 'selected' : '' ?>>Disabled</option>
-                    </select>
-                </div>
-
-                <!-- KOKO Merchant Fee Rate -->
-                <div class="form-group">
-                    <label class="form-label">KOKO Merchant Fee Rate (%)</label>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="number" step="0.01" min="0" max="100" name="settings[koko_fee_percentage]" class="form-control" value="<?= View::escape(Settings::get('koko_fee_percentage', '9.00')) ?>" style="font-weight: 800; width: 140px;" required>
-                        <span style="font-size: 0.85rem; font-weight: 700; color: #64748b;">% (Default: 9.00% automatically deducted upon payment settlement)</span>
-                    </div>
-                    <small style="color: #64748b; display: block; margin-top: 0.25rem;">
-                        Automatically deducted as transaction fee when posting to Accounting (debits Merchant Processing Fee, net posted directly to bank or KOKO Receivable).
-                    </small>
-                </div>
-
-                <!-- KOKO Linked Settlement Bank Account -->
-                <?php
-                if (!isset($activeBankAccounts)) {
-                    $activeBankAccounts = Database::fetchAll("
-                        SELECT id, bank_name, account_name, account_number 
-                        FROM bank_accounts 
-                        WHERE deleted_at IS NULL AND status = 'active' 
-                        ORDER BY bank_name ASC, account_name ASC
-                    ");
-                }
-                $selectedKokoBankId = (string)Settings::get('koko_bank_account_id', '');
-                ?>
-                <div class="form-group">
-                    <label class="form-label" style="display: flex; align-items: center; justify-content: space-between;">
-                        <span><i class="fa-solid fa-building-columns me-1" style="color: #0284c7;"></i> Linked Bank Account (Direct Net Settlement Deposit)</span>
-                        <?php if (!empty($activeBankAccounts)): ?>
-                            <span style="font-size: 0.72rem; color: #16a34a; font-weight: 700;">● <?= count($activeBankAccounts) ?> Active Accounts Available</span>
-                        <?php else: ?>
-                            <span style="font-size: 0.72rem; color: #e11d48; font-weight: 700;">No active bank accounts found</span>
-                        <?php endif; ?>
-                    </label>
-                    <select name="settings[koko_bank_account_id]" class="form-control" style="font-weight: 700;">
-                        <option value="">-- No Direct Bank Deposit (Retain in KOKO Receivable 1032) --</option>
-                        <?php if (!empty($activeBankAccounts)): foreach ($activeBankAccounts as $ba): ?>
-                            <option value="<?= (int)$ba['id'] ?>" <?= $selectedKokoBankId === (string)$ba['id'] ? 'selected' : '' ?>>
-                                <?= View::escape($ba['bank_name']) ?> — <?= View::escape($ba['account_name']) ?> (<?= View::escape($ba['account_number']) ?>)
-                            </option>
-                        <?php endforeach; endif; ?>
-                    </select>
-                    <small style="color: #64748b; display: block; margin-top: 0.25rem;">
-                        When selected, KOKO payment net amounts (gross minus KOKO fee) will be automatically deposited into this bank account immediately at the moment of payment.
-                    </small>
-                </div>
-
-                <!-- Environment: Production Only (Live System) -->
-                <input type="hidden" name="settings[koko_environment]" value="production">
-
-                <!-- Merchant Name -->
-                <div class="form-group">
-                    <label class="form-label">KOKO Merchant Name (Display on SMS & Checkout)</label>
-                    <input type="text" name="settings[koko_merchant_name]" class="form-control" value="<?= View::escape(Settings::get('koko_merchant_name', 'DMA Auto Electricals')) ?>" placeholder="e.g. DMA Auto Electricals" required>
-                </div>
-
-                <!-- Grid: Merchant ID & Branch ID -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
-                        <label class="form-label">KOKO Merchant ID (MID)</label>
-                        <input type="text" name="settings[koko_merchant_id]" class="form-control" value="<?= View::escape(Settings::get('koko_merchant_id', '63f616c0f0e37f2fd65d14481f32f929')) ?>" placeholder="Enter assigned KOKO Merchant ID" required style="font-family: monospace; font-size: 0.85rem;">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
-                        <label class="form-label">KOKO Branch ID</label>
-                        <input type="text" name="settings[koko_branch_id]" class="form-control" value="<?= View::escape(Settings::get('koko_branch_id', '123a299c1dce2349e704413352012743')) ?>" placeholder="Enter KOKO Branch ID" style="font-family: monospace; font-size: 0.85rem;">
-                    </div>
-                </div>
-
-                <!-- Grid: API Key & Plugin ID -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
-                        <label class="form-label">KOKO API Key</label>
-                        <input type="text" name="settings[koko_api_key]" class="form-control" value="<?= View::escape(Settings::get('koko_api_key', 'R2yonwpC2XVA4BBx4DMY')) ?>" placeholder="Enter KOKO API Key" required style="font-family: monospace; font-size: 0.85rem;">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
-                        <label class="form-label">KOKO Plugin ID</label>
-                        <input type="text" name="settings[koko_plugin_id]" class="form-control" value="<?= View::escape(Settings::get('koko_plugin_id', 'rlDp18knBo2NKHC')) ?>" placeholder="Enter Plugin ID" style="font-family: monospace; font-size: 0.85rem;">
-                    </div>
-                </div>
-
-                <!-- Grid: Admin User & Admin Password -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
-                        <label class="form-label">Admin Username</label>
-                        <input type="text" name="settings[koko_admin_user]" class="form-control" value="<?= View::escape(Settings::get('koko_admin_user', 'KAKI-POS')) ?>" placeholder="e.g. KAKI-POS" style="font-size: 0.85rem;">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
-                        <label class="form-label">Admin Password</label>
-                        <div style="position: relative;">
-                            <input type="password" id="koko_secret_input" name="settings[koko_admin_pw]" class="form-control" value="<?= View::escape(Settings::get('koko_admin_pw', 'Pos@098')) ?>" placeholder="Enter Password" style="font-size: 0.85rem; padding-right: 40px;">
-                            <button type="button" onclick="toggleSecretVisibility()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer; font-size: 0.85rem;">
-                                <i id="secret_icon" class="fa-solid fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Client Token -->
-                <div class="form-group">
-                    <label class="form-label">KOKO Client Token (OAuth / POS Authorization)</label>
-                    <textarea name="settings[koko_client_token]" class="form-control" rows="2" style="font-family: monospace; font-size: 0.75rem; word-break: break-all;" placeholder="Enter Client Token"><?= View::escape(Settings::get('koko_client_token', 'Qk5QTF9XRUJYUEFZUE9TX0NMSUVOVDokMmEkMTIkU3dPYTYxbE5xenFUUGZmc0ppNGJEdXVqZlJ0LmxZUjRZV3o1TVguLm40SC4vdlB0LndLdWk=')) ?></textarea>
-                </div>
-
-                <!-- KOKO Public Key (Primary Cryptographic Key provided by Koko) -->
-                <div class="form-group">
-                    <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-                        <span><i class="fa-solid fa-key me-1" style="color: #0284c7;"></i> KOKO Gateway Public Key (RSA 256 Key System)</span>
-                        <span style="font-size: 0.72rem; color: #16a34a; font-weight: 800;">✓ Production Standard</span>
-                    </label>
-                    <textarea name="settings[koko_public_key_pem]" class="form-control" rows="4" style="font-family: monospace; font-size: 0.75rem;" placeholder="-----BEGIN PUBLIC KEY-----&#10;...&#10;-----END PUBLIC KEY-----"><?= View::escape(Settings::get('koko_public_key_pem', '')) ?></textarea>
-                    <small style="color: #64748b; display: block; margin-top: 0.25rem;">
-                        Official RSA Public Key provided by KOKO / WebXPay for cryptographic security, payload encryption, and callback verification.
-                    </small>
-                </div>
-
-                <!-- KOKO Merchant Private Key (Optional Custom Key) -->
-                <div class="form-group">
-                    <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-                        <span><i class="fa-solid fa-lock me-1" style="color: #64748b;"></i> Custom Merchant Private Key (Optional RSA PEM)</span>
-                        <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">Optional</span>
-                    </label>
-                    <textarea name="settings[koko_private_key_pem]" class="form-control" rows="3" style="font-family: monospace; font-size: 0.75rem;" placeholder="-----BEGIN RSA PRIVATE KEY-----&#10;...&#10;-----END RSA PRIVATE KEY-----"><?= View::escape(Settings::get('koko_private_key_pem', '')) ?></textarea>
-                    <small style="color: #64748b; display: block; margin-top: 0.25rem;">
-                        Optional: Only used if custom private key signing is explicitly configured. Leave blank to use the standard KOKO Public Key system.
-                    </small>
-                </div>
-
-
-
-                <!-- KOKO URL -->
-                <div class="form-group">
-                    <label class="form-label">KOKO Production API URL</label>
-                    <input type="text" name="settings[koko_url]" class="form-control" value="<?= View::escape(Settings::get('koko_url', 'https://prodapi.paykoko.com/')) ?>" placeholder="https://prodapi.paykoko.com/" style="font-size: 0.85rem;">
-                </div>
-
-                <!-- SMS Gateway Configuration for Payment Link Dispatch -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; margin-top: 0.5rem; margin-bottom: 0.75rem;">
-                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 0.65rem;">
-                        <i class="fa-solid fa-mobile-screen-button" style="color: #0284c7;"></i>
-                        <h4 style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin: 0;">Automated SMS Gateway Configuration</h4>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.65rem;">
-                        <label class="form-label">SMS Feature Toggle</label>
-                        <select name="settings[koko_sms_enabled]" class="form-control" style="font-weight: 700;">
-                            <option value="1" <?= Settings::get('koko_sms_enabled', '1') === '1' ? 'selected' : '' ?>>Enabled (Allow sending payment link to customer phone)</option>
-                            <option value="0" <?= Settings::get('koko_sms_enabled', '1') === '0' ? 'selected' : '' ?>>Disabled</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.65rem;">
-                        <label class="form-label">SMS Provider Gateway</label>
-                        <select name="settings[sms_gateway_provider]" class="form-control" style="font-weight: 700;">
-                            <option value="none" <?= Settings::get('sms_gateway_provider', 'none') === 'none' ? 'selected' : '' ?>>None / Manual WhatsApp & Mobile SMS App Only</option>
-                            <option value="notify_lk" <?= Settings::get('sms_gateway_provider', 'none') === 'notify_lk' ? 'selected' : '' ?>>Notify.lk (Sri Lanka Automated SMS Gateway)</option>
-                            <option value="generic_http" <?= Settings::get('sms_gateway_provider', 'none') === 'generic_http' ? 'selected' : '' ?>>Generic HTTP Gateway (Textware / Mobitel / Dialog / Webhook)</option>
-                        </select>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.65rem;">
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label class="form-label">Notify.lk User ID</label>
-                            <input type="text" name="settings[sms_user_id]" class="form-control" value="<?= View::escape(Settings::get('sms_user_id', '')) ?>" placeholder="e.g. 12345" style="font-size: 0.82rem;">
-                        </div>
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label class="form-label">SMS Sender ID</label>
-                            <input type="text" name="settings[sms_sender_id]" class="form-control" value="<?= View::escape(Settings::get('sms_sender_id', 'DMA')) ?>" placeholder="e.g. DMA or NotifyDEMO" style="font-size: 0.82rem;">
-                        </div>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.65rem;">
-                        <label class="form-label">SMS Gateway API Key</label>
-                        <input type="password" name="settings[sms_api_key]" class="form-control" value="<?= View::escape(Settings::get('sms_api_key', '')) ?>" placeholder="Enter SMS Provider API Key" style="font-size: 0.82rem;">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label">Generic SMS URL Template (Optional for other gateways)</label>
-                        <input type="text" name="settings[sms_generic_url]" class="form-control" value="<?= View::escape(Settings::get('sms_generic_url', '')) ?>" placeholder="https://api.provider.lk/send?to={to}&msg={message}&key={api_key}" style="font-size: 0.8rem; font-family: monospace;">
-                        <small style="color: #64748b; font-size: 0.72rem; display: block; margin-top: 3px;">
-                            Placeholders: <code>{to}</code>, <code>{message}</code>, <code>{api_key}</code>, <code>{sender_id}</code>.
-                        </small>
-                    </div>
-                </div>
-
-                <!-- Webhook URL Guide -->
-                <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 0.85rem; margin-top: 0.5rem;">
-                    <div style="font-size: 0.75rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 0.25rem;">
-                        <i class="fa-solid fa-link me-1"></i> KOKO Callback / Webhook URL
-                    </div>
-                    <div style="display: flex; gap: 6px;">
-                        <input type="text" readonly class="form-control" style="font-size: 0.75rem; background: #fff; cursor: text;" value="<?= View::escape($kokoWebhookUrl) ?>">
-                        <button type="button" class="btn btn-secondary" onclick="navigator.clipboard.writeText('<?= View::escape($kokoWebhookUrl) ?>'); alert('Webhook URL copied to clipboard!');" style="font-size: 0.75rem; white-space: nowrap;">
-                            Copy
-                        </button>
-                    </div>
-                    <small style="color: #64748b; font-size: 0.75rem; display: block; margin-top: 0.35rem;">
-                        Provide this Webhook URL in your KOKO Merchant Portal under Webhook Notifications.
-                    </small>
-                </div>
-            </div>
-
             <!-- TSC Thermal Label Printer Configuration (Branch Separated) -->
             <div class="card" id="barcode_printer_settings" style="border-left: 4px solid #0f172a;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.85rem;">
@@ -569,9 +346,9 @@ $kokoWebhookUrl = (isset($_SERVER['HTTP_HOST']) ? (isset($_SERVER['HTTPS']) ? 'h
 </form>
 
 <?php else: ?>
-<!-- ═════════════════════════════════════════════════════════════════════════ -->
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
 <!-- MONTHLY SALES TARGETS MANAGEMENT (Admin & Super Admin)                 -->
-<!-- ═════════════════════════════════════════════════════════════════════════ -->
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
 <?php
 $annualTarget = 0.00;
 $annualAchieved = 0.00;
@@ -772,7 +549,7 @@ $isSuperAdmin = Auth::hasRole(ROLE_SUPER_ADMIN);
                                     <div><?= date('d M Y', strtotime($mData['updated_at'])) ?></div>
                                     <div style="font-size: 10px; color: #94a3b8;"><?= View::escape($mData['updated_by_name'] ?? 'Admin') ?></div>
                                 <?php else: ?>
-                                    <span style="color: #cbd5e1;">—</span>
+                                    <span style="color: #cbd5e1;">â€”</span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -840,19 +617,6 @@ function previewCompanyLogo(input) {
             }
         };
         reader.readAsDataURL(file);
-    }
-}
-
-function toggleSecretVisibility() {
-    const input = document.getElementById('koko_secret_input');
-    const icon = document.getElementById('secret_icon');
-    if (!input || !icon) return;
-    if (input.type === 'password') {
-        input.type = 'text';
-        icon.className = 'fa-solid fa-eye-slash';
-    } else {
-        input.type = 'password';
-        icon.className = 'fa-solid fa-eye';
     }
 }
 

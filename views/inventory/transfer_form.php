@@ -783,14 +783,13 @@ function generateLotOptionsHtml(cartItem) {
 
     cartItem.lots.forEach(l => {
         const lotId = parseInt(l.lot_id);
-        const expText = l.expiry_date ? `Exp: ${l.expiry_date}` : 'No Exp';
         const isSelected = (lotId === parseInt(cartItem.lot_id));
         const isUsedElsewhere = otherUsedLotIds.includes(lotId);
 
         if (isUsedElsewhere) {
-            optionsHtml += `<option value="${lotId}" disabled>Lot #${esc(l.lot_number)} (${expText}) — [In another row]</option>`;
+            optionsHtml += `<option value="${lotId}" disabled>Lot #${esc(l.lot_number)} — [In another row]</option>`;
         } else {
-            optionsHtml += `<option value="${lotId}" ${isSelected ? 'selected' : ''}>Lot #${esc(l.lot_number)} (${expText}) — Avail: ${parseFloat(l.remaining_quantity).toFixed(2)}</option>`;
+            optionsHtml += `<option value="${lotId}" ${isSelected ? 'selected' : ''}>Lot #${esc(l.lot_number)} — Avail: ${parseFloat(l.remaining_quantity).toFixed(2)}</option>`;
         }
     });
 
@@ -889,7 +888,7 @@ function addCartRow(product, lot, initialQty = 1.00, autoOpenLot = false) {
     const lotSelectEl = document.getElementById(`lot_select_${rowId}`);
     if (window.CurtissSearchableSelect && lotSelectEl) {
         CurtissSearchableSelect.attach(lotSelectEl, {
-            searchPlaceholder: 'Search lot, expiry, cost...'
+            searchPlaceholder: 'Search lot, cost...'
         });
     }
 

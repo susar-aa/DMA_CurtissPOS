@@ -25,7 +25,6 @@ $selectedIds = trim($_GET['ids'] ?? '');
 
 $filters = [
     'search'       => trim($_GET['search'] ?? ''),
-    'brand_id'     => (int)($_GET['brand_id'] ?? 0),
     'category_id'  => (int)($_GET['category_id'] ?? 0),
     'supplier_id'  => (int)($_GET['supplier_id'] ?? 0),
     'status'       => trim($_GET['status'] ?? ''),
@@ -45,7 +44,6 @@ if (!empty($selectedIds)) {
                 p.barcode,
                 p.name AS product_name,
                 p.status AS product_status,
-                COALESCE(b.name, 'Unassigned') AS brand_name,
                 COALESCE(c.name, 'Uncategorized') AS category_name,
                 p.cost AS default_cost,
                 p.selling_price AS default_price,
@@ -53,13 +51,11 @@ if (!empty($selectedIds)) {
                 COALESCE(s.name, 'Unassigned') AS supplier_name,
                 p.description,
                 p.deleted_at,
-                p.has_expiry,
                 COALESCE(bi.quantity, 0.00) AS available_quantity,
                 COALESCE(bi.low_stock_threshold, p.low_stock_threshold) AS low_stock_threshold,
                 (SELECT COUNT(*) FROM product_lots pl WHERE pl.product_id = p.id AND pl.branch_id = :b2 AND pl.remaining_quantity > 0 AND pl.status = 'active') AS active_lots_count,
                 COALESCE((SELECT SUM(pl.remaining_quantity) FROM product_lots pl WHERE pl.product_id = p.id AND pl.branch_id = :b3 AND pl.remaining_quantity > 0 AND pl.status = 'active' AND DATE(pl.created_at) = :today_date), 0.00) AS today_stock_qty
             FROM products p
-            LEFT JOIN brands b ON p.brand_id = b.id
             LEFT JOIN categories c ON p.category_id = c.id
             LEFT JOIN suppliers s ON p.supplier_id = s.id
             LEFT JOIN branch_inventory bi ON p.id = bi.product_id AND bi.branch_id = :b1
@@ -94,7 +90,6 @@ fputcsv($output, [
     'SKU',
     'Barcode',
     'Product Name',
-    'Brand',
     'Category',
     'Supplier',
     'Cost (LKR)',
@@ -126,7 +121,6 @@ foreach ($items as $it) {
         $skuFormatted,
         $barcodeFormatted,
         $it['product_name'],
-        $it['brand_name'] ?? 'Unassigned',
         $it['category_name'] ?? 'Uncategorized',
         $it['supplier_name'] ?? 'Unassigned',
         is_numeric($cost) ? number_format($cost, 2, '.', '') : $cost,

@@ -1515,21 +1515,6 @@ body, button, input, select, textarea {
                         </div>
                     </div>
 
-                    <!-- 15. Supplier Expiry Performance -->
-                    <div class="report-row-item" tabindex="0" role="button" data-category="suppliers expiry" data-search="supplier expiry performance vendor quality return rate expired goods liability batch reliability" onclick="openReport('supplier_expiry_performance', event)">
-                        <div class="report-row-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
-                        </div>
-                        <div class="report-row-info">
-                            <div class="report-row-title">Supplier Expiry Performance</div>
-                            <div class="report-row-desc">Vendor quality analysis tracking expired items by supplier, received volume vs expired quantities, and financial loss.</div>
-                        </div>
-                        <div class="report-row-meta">
-                            <span class="report-cat-badge">Suppliers / Expiry</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="report-row-arrow"><polyline points="9 18 15 12 9 6"/></svg>
-                        </div>
-                    </div>
-
                     <!-- 16. Customer AR Receivables -->
                     <div class="report-row-item" tabindex="0" role="button" data-category="customers" data-search="customer outstanding ar receivables aging credit limits overdue balances collections" onclick="openReport('customer_outstanding', event)">
                         <div class="report-row-icon">
@@ -1693,66 +1678,6 @@ body, button, input, select, textarea {
                         </div>
                         <div class="report-row-meta">
                             <span class="report-cat-badge">Cashier Performance</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="report-row-arrow"><polyline points="9 18 15 12 9 6"/></svg>
-                        </div>
-                    </div>
-
-                    <!-- 25. Expired Stock Report -->
-                    <div class="report-row-item" tabindex="0" role="button" data-category="expiry" data-search="expired stock quarantined non-sellable lot batch expiration date financial loss" onclick="openReport('expired_stock', event)">
-                        <div class="report-row-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="14" y2="18"/><line x1="14" y1="14" x2="10" y2="18"/></svg>
-                        </div>
-                        <div class="report-row-info">
-                            <div class="report-row-title">Expired Stock Report</div>
-                            <div class="report-row-desc">Quarantined non-sellable stock items past their expiration date with batch details and financial write-off impact.</div>
-                        </div>
-                        <div class="report-row-meta">
-                            <span class="report-cat-badge">Expiry & Batches</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="report-row-arrow"><polyline points="9 18 15 12 9 6"/></svg>
-                        </div>
-                    </div>
-
-                    <!-- 26. Near-Expiry Stock Report -->
-                    <div class="report-row-item" tabindex="0" role="button" data-category="expiry" data-search="near-expiry stock proactive warning batches 30 60 90 days discount clearance" onclick="openReport('near_expiry', event)">
-                        <div class="report-row-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        </div>
-                        <div class="report-row-info">
-                            <div class="report-row-title">Near-Expiry Stock Report</div>
-                            <div class="report-row-desc">Proactive warning report for batches approaching expiry within 30, 60, or 90 days for prioritized markdown clearance.</div>
-                        </div>
-                        <div class="report-row-meta">
-                            <span class="report-cat-badge">Expiry & Batches</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="report-row-arrow"><polyline points="9 18 15 12 9 6"/></svg>
-                        </div>
-                    </div>
-
-                    <!-- 27. Batch & Expiry Master Audit -->
-                    <div class="report-row-item" tabindex="0" role="button" data-category="expiry" data-search="batch expiry master audit inventory lot registry manufacturing expiry active lot numbers" onclick="openReport('batch_expiry_audit', event)">
-                        <div class="report-row-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M8 9h2"/></svg>
-                        </div>
-                        <div class="report-row-info">
-                            <div class="report-row-title">Batch & Expiry Master Audit</div>
-                            <div class="report-row-desc">Complete inventory lot registry showing active lot numbers, manufacturing & expiry dates, initial vs remaining quantities.</div>
-                        </div>
-                        <div class="report-row-meta">
-                            <span class="report-cat-badge">Expiry & Batches</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="report-row-arrow"><polyline points="9 18 15 12 9 6"/></svg>
-                        </div>
-                    </div>
-
-                    <!-- 28. Expired Stock Write-Off History -->
-                    <div class="report-row-item" tabindex="0" role="button" data-category="expiry" data-search="expired stock write-off history audit damaged stock gl loss dr 1250 cr 1200 authorizing users" onclick="openReport('expired_writeoff_history', event)">
-                        <div class="report-row-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        </div>
-                        <div class="report-row-info">
-                            <div class="report-row-title">Expired Stock Write-Off History</div>
-                            <div class="report-row-desc">Audited historical log of expired batches written off to damaged stock and General Ledger Loss (Dr 1250 / Cr 1200).</div>
-                        </div>
-                        <div class="report-row-meta">
-                            <span class="report-cat-badge">Expiry & Batches</span>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="report-row-arrow"><polyline points="9 18 15 12 9 6"/></svg>
                         </div>
                     </div>

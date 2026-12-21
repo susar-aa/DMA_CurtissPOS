@@ -26,7 +26,6 @@ $branches = $canViewAllBranches
     ? Database::fetchAll("SELECT id, name, code FROM branches WHERE status = 'active' ORDER BY name ASC")
     : $userBranches;
 $categories = Database::fetchAll("SELECT id, name FROM categories ORDER BY name ASC");
-$brands = Database::fetchAll("SELECT id, name FROM brands ORDER BY name ASC");
 $suppliers = Database::fetchAll("SELECT id, name FROM suppliers WHERE status = 'active' ORDER BY name ASC");
 
 $defaultDateFrom = date('Y-m-01');
@@ -42,7 +41,6 @@ View::render('reports/index', [
     'canExport'          => $canExport,
     'branches'           => $branches,
     'categories'         => $categories,
-    'brands'             => $brands,
     'suppliers'          => $suppliers,
     'defaultDateFrom'    => $defaultDateFrom,
     'defaultDateTo'      => $defaultDateTo,

@@ -255,23 +255,11 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
                 Product Identification & Categorization
             </div>
 
-            <!-- Row 1: Barcode, Brand -->
+            <!-- Row 1: Barcode -->
             <div class="grid-2-col">
                 <div>
                     <label class="f-label" for="barcode">1. Barcode <span style="color: #ef4444;">*</span></label>
                     <input type="text" name="barcode" id="barcode" class="f-input" value="<?= View::escape($product['barcode'] ?? '') ?>" placeholder="e.g. 893450001001" required autofocus>
-                </div>
-
-                <div>
-                    <label class="f-label" for="brand_id">2. Brand <span style="color: #ef4444;">*</span></label>
-                    <select name="brand_id" id="brand_id" class="f-input curtiss-select-enhance" data-create-type="brand" required>
-                        <option value="">-- Select Brand --</option>
-                        <?php foreach ($brands as $b): ?>
-                            <option value="<?= $b['id'] ?>" data-name="<?= View::escape($b['name']) ?>" <?= ((int)($product['brand_id'] ?? 0) === (int)$b['id']) ? 'selected' : '' ?>>
-                                <?= View::escape($b['name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
                 </div>
             </div>
 
@@ -351,10 +339,10 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
             <div style="margin-bottom: 24px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <label class="f-label" style="margin: 0;">Auto-Generated Product Name <span style="color: #ef4444;">*</span></label>
-                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 999px;">Auto: (Brand) (Category) (Description)</span>
+                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 999px;">Auto: (Category) (Description)</span>
                 </div>
                 <div id="name_display" style="min-height: 42px; display: flex; align-items: center; padding: 8px 14px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-weight: 700; color: #0f172a; letter-spacing: -0.01em; box-sizing: border-box;">
-                    <span id="name_preview_text"><?= !empty($product['name']) ? View::escape($product['name']) : '<span style="color: #94a3b8; font-weight: 500; font-style: italic;">Select Brand, Category and enter Description to generate product name...</span>' ?></span>
+                    <span id="name_preview_text"><?= !empty($product['name']) ? View::escape($product['name']) : '<span style="color: #94a3b8; font-weight: 500; font-style: italic;">Select Category and enter Description to generate product name...</span>' ?></span>
                 </div>
                 <input type="hidden" name="name" id="name" value="<?= View::escape($product['name'] ?? '') ?>" required>
             </div>
@@ -412,7 +400,7 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
 
                 <div>
                     <label class="f-label" for="opening_stock">8. Opening Stock <span style="color: #ef4444;">*</span></label>
-                    <input type="number" step="0.01" min="0" name="opening_stock" id="opening_stock" class="f-input" value="<?= View::escape($displayOpeningStock) ?>" <?= $isEdit ? 'readonly' : 'required' ?> oninput="checkExpiryRequirement()">
+                    <input type="number" step="0.01" min="0" name="opening_stock" id="opening_stock" class="f-input" value="<?= View::escape($displayOpeningStock) ?>" <?= $isEdit ? 'readonly' : 'required' ?>>
                     <?php if ($isEdit): ?>
                         <span class="f-subtext">Set at creation. Use Stock Adjustments for live changes.</span>
                     <?php endif; ?>
@@ -421,49 +409,6 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
                 <div>
                     <label class="f-label" for="low_stock_threshold">Low Stock Warning</label>
                     <input type="number" step="0.01" min="0" name="low_stock_threshold" id="low_stock_threshold" class="f-input" value="<?= View::escape($product['low_stock_threshold'] ?? '10.00') ?>" required>
-                </div>
-            </div>
-
-            <!-- SECTION 3: EXPIRY & BATCH TRACKING (Moved to Bottom) -->
-            <div class="sec-title-bar" style="margin-top: 10px;">
-                <span class="sec-badge">3</span>
-                Expiry & Batch Tracking
-            </div>
-
-            <!-- Expiry Tracking Toggle Row -->
-            <div id="expiryToggleContainer" class="expiry-toggle-row" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; transition: all 0.2s ease;">
-                <div>
-                    <div style="font-size: 0.92rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        Track Expiry Dates & Batches for this Product
-                    </div>
-                    <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
-                        When enabled, incoming stock requires an Expiry Date. POS uses FEFO (First Expiring, First Out) and blocks expired batches.
-                    </div>
-                </div>
-                <label class="curtiss-switch" id="expirySwitchLabel" tabindex="0" role="switch" aria-checked="<?= (!empty($product['has_expiry'])) ? 'true' : 'false' ?>" title="Press Left Arrow to turn OFF, Right Arrow to turn ON">
-                    <input type="checkbox" name="has_expiry" id="has_expiry" value="1" <?= (!empty($product['has_expiry'])) ? 'checked' : '' ?> onchange="toggleExpirySection(this.checked)">
-                    <span class="curtiss-slider"></span>
-                </label>
-            </div>
-
-            <!-- Stock Expiry & Batch Inputs (Visible when has_expiry is ON) -->
-            <div id="expiry_opening_section" style="display: <?= (!empty($product['has_expiry'])) ? 'block' : 'none' ?>; margin-bottom: 24px; padding: 16px 20px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;">
-                <div style="font-size: 0.88rem; font-weight: 700; color: #1e40af; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    <?= $isEdit ? 'Stock Expiry Date & Batch' : 'Opening Stock Expiry Date & Batch' ?>
-                </div>
-                <div class="grid-2-col">
-                    <div>
-                        <label class="f-label" for="expiry_date">Expiry Date <span id="expiry_req_star" style="color: #ef4444;">*</span></label>
-                        <input type="date" name="expiry_date" id="expiry_date" class="f-input" <?= (empty($product['expiry_date'])) ? 'min="' . date('Y-m-d') . '"' : '' ?> value="<?= View::escape($product['expiry_date'] ?? '') ?>">
-                        <span class="f-subtext"><?= $isEdit ? 'Mandatory when existing stock quantity is greater than zero' : 'Mandatory when opening stock quantity is greater than zero' ?></span>
-                    </div>
-                    <div>
-                        <label class="f-label" for="batch_number">Batch Reference (Optional)</label>
-                        <input type="text" name="batch_number" id="batch_number" class="f-input" placeholder="e.g. BATCH-2026-001" value="<?= View::escape($product['batch_number'] ?? '') ?>">
-                        <span class="f-subtext">Manufacturer lot number or supplier batch code</span>
-                    </div>
                 </div>
             </div>
 
@@ -709,21 +654,19 @@ document.addEventListener('DOMContentLoaded', () => {
     renderSupplierPills();
 
     // 2. Initialize Searchable Select Components
-    const brandSelectEl = document.getElementById('brand_id');
     const catSelectEl = document.getElementById('category_id');
     const supPickerEl = document.getElementById('multi_supplier_picker');
 
     if (window.CurtissSearchableSelect) {
-        window.CurtissSearchableSelect.attach(brandSelectEl, { placeholder: '-- Select Brand --', searchPlaceholder: 'Search brand...' });
         window.CurtissSearchableSelect.attach(catSelectEl, { placeholder: '-- Select Category --', searchPlaceholder: 'Search category...' });
         window.CurtissSearchableSelect.attach(supPickerEl, { placeholder: '+ Add / Select Supplier...', searchPlaceholder: 'Search supplier to add...' });
     }
 
-    // 3. Product Name Auto-Generation: (Brand) (Category) (Description)
+    // 3. Product Name Auto-Generation: (Category) (Description)
     const nameInput = document.getElementById('name');
     const namePreviewText = document.getElementById('name_preview_text');
     const descInput = document.getElementById('description');
-    if (!brandSelectEl || !catSelectEl || !nameInput) return;
+    if (!catSelectEl || !nameInput) return;
 
     function capitalizeWords(str) {
         return (str || '').replace(/(^|[\s\-\/\(])([a-z])/g, function(match, prefix, char) {
@@ -732,15 +675,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateNameAutoPrefix() {
-        const selectedBrandOpt = brandSelectEl.options[brandSelectEl.selectedIndex];
         const selectedCatOpt = catSelectEl.options[catSelectEl.selectedIndex];
 
-        const brandName = selectedBrandOpt && selectedBrandOpt.value ? (selectedBrandOpt.getAttribute('data-name') || selectedBrandOpt.text || '').trim() : '';
         const catName = selectedCatOpt && selectedCatOpt.value ? (selectedCatOpt.getAttribute('data-name') || selectedCatOpt.text || '').trim() : '';
         const descVal = descInput ? descInput.value.trim() : '';
 
         const parts = [];
-        if (brandName) parts.push(brandName);
         if (catName) parts.push(catName);
         if (descVal) parts.push(descVal);
 
@@ -751,11 +691,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (namePreviewText) {
             namePreviewText.innerHTML = fullName 
                 ? escapeHtml(fullName) 
-                : '<span style="color: #94a3b8; font-weight: 500; font-style: italic;">Select Brand, Category and enter Description to generate product name...</span>';
+                : '<span style="color: #94a3b8; font-weight: 500; font-style: italic;">Select Category and enter Description to generate product name...</span>';
         }
     }
 
-    brandSelectEl.addEventListener('change', updateNameAutoPrefix);
     catSelectEl.addEventListener('change', updateNameAutoPrefix);
 
     descInput?.addEventListener('input', function() {
@@ -787,11 +726,7 @@ function openQuickAddModal(type) {
     const labelEl = document.getElementById('quickAddLabel');
     const extraEl = document.getElementById('quickAddExtraField');
 
-    if (type === 'brand') {
-        titleEl.textContent = 'Quick Add New Brand';
-        labelEl.innerHTML = 'Brand Name <span style="color: #ef4444;">*</span>';
-        extraEl.style.display = 'none';
-    } else if (type === 'category') {
+    if (type === 'category') {
         titleEl.textContent = 'Quick Add New Category';
         labelEl.innerHTML = 'Category Name <span style="color: #ef4444;">*</span>';
         extraEl.style.display = 'none';
@@ -835,8 +770,7 @@ function handleQuickAddSubmit(e) {
         if (data.success) {
             closeQuickAddModal();
             let targetEl = null;
-            if (type === 'brand') targetEl = document.getElementById('brand_id');
-            else if (type === 'category') targetEl = document.getElementById('category_id');
+            if (type === 'category') targetEl = document.getElementById('category_id');
             else if (type === 'supplier') {
                 targetEl = document.getElementById('multi_supplier_picker');
                 addSupplier(data.id, data.name);
@@ -858,27 +792,6 @@ function handleQuickAddSubmit(e) {
     });
 }
 
-function toggleExpirySection(checked) {
-    const sec = document.getElementById('expiry_opening_section');
-    if (sec) {
-        sec.style.display = checked ? 'block' : 'none';
-    }
-    checkExpiryRequirement();
-}
-
-function checkExpiryRequirement() {
-    const hasExp = document.getElementById('has_expiry')?.checked;
-    const openStock = parseFloat(document.getElementById('opening_stock')?.value || 0);
-    const expInput = document.getElementById('expiry_date');
-    if (expInput) {
-        if (hasExp && openStock > 0) {
-            expInput.required = true;
-        } else {
-            expInput.required = false;
-        }
-    }
-}
-
 // Utility: HTML Escaper
 function escapeHtml(str) {
     if (!str) return '';
@@ -890,7 +803,7 @@ function escapeHtml(str) {
 document.addEventListener('DOMContentLoaded', () => {
     // ── Keyboard Enter & Arrow Key Navigation Loop ──
     const barcodeInput = document.getElementById('barcode');
-    const brandSelectEl = document.getElementById('brand_id');
+    const catSelectEl = document.getElementById('category_id');
     const descInput = document.getElementById('description');
     const nameInput = document.getElementById('name');
     const costInput = document.getElementById('cost');
@@ -898,19 +811,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const priceInput = document.getElementById('selling_price');
     const openStockInput = document.getElementById('opening_stock');
     const lowStockInput = document.getElementById('low_stock_threshold');
-    const switchInput = document.getElementById('has_expiry');
-    const switchLabel = document.getElementById('expirySwitchLabel');
-    const expDateInput = document.getElementById('expiry_date');
-    const batchInput = document.getElementById('batch_number');
     const saveBtn = document.getElementById('btnSaveProduct');
 
     barcodeInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            if (brandSelectEl && brandSelectEl._curtissSelect) {
-                brandSelectEl._curtissSelect.toggleMenu();
-            } else if (brandSelectEl) {
-                brandSelectEl.focus();
+            if (catSelectEl && catSelectEl._curtissSelect) {
+                catSelectEl._curtissSelect.toggleMenu();
+            } else if (catSelectEl) {
+                catSelectEl.focus();
             }
         }
     });
@@ -955,105 +864,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Tap Enter from "Low Stock Warning" -> Focus on the Expiry trigger
     lowStockInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            if (switchLabel) {
-                switchLabel.focus();
-            } else if (switchInput) {
-                switchInput.focus();
-            }
+            saveBtn?.focus();
         }
     });
-
-    // Expiry trigger keyboard controller: Right/Left arrow keys to change status, Enter to advance
-    function handleSwitchKeydown(e) {
-        if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            if (!switchInput.checked) {
-                switchInput.checked = true;
-                switchLabel?.setAttribute('aria-checked', 'true');
-                toggleExpirySection(true);
-            }
-        } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            if (switchInput.checked) {
-                switchInput.checked = false;
-                switchLabel?.setAttribute('aria-checked', 'false');
-                toggleExpirySection(false);
-            }
-        } else if (e.key === ' ' || e.key === 'Spacebar') {
-            e.preventDefault();
-            switchInput.checked = !switchInput.checked;
-            switchLabel?.setAttribute('aria-checked', switchInput.checked ? 'true' : 'false');
-            toggleExpirySection(switchInput.checked);
-        } else if (e.key === 'Enter') {
-            e.preventDefault();
-            if (switchInput.checked) {
-                // If turned ON, focus on Expiry Date *
-                if (expDateInput && expDateInput.offsetParent !== null) {
-                    expDateInput.focus();
-                    if (typeof expDateInput.select === 'function') expDateInput.select();
-                } else if (saveBtn) {
-                    saveBtn.focus();
-                }
-            } else {
-                // If keep OFF, focus on Save Product
-                if (saveBtn) {
-                    saveBtn.focus();
-                }
-            }
-        }
-    }
-
-    if (switchLabel) {
-        switchLabel.addEventListener('keydown', handleSwitchKeydown);
-        switchLabel.addEventListener('focus', () => {
-            document.getElementById('expiryToggleContainer')?.classList.add('focused');
-        });
-        switchLabel.addEventListener('blur', () => {
-            document.getElementById('expiryToggleContainer')?.classList.remove('focused');
-        });
-    }
-
-    if (switchInput) {
-        switchInput.addEventListener('keydown', handleSwitchKeydown);
-        switchInput.addEventListener('focus', () => {
-            document.getElementById('expiryToggleContainer')?.classList.add('focused');
-        });
-        switchInput.addEventListener('blur', () => {
-            document.getElementById('expiryToggleContainer')?.classList.remove('focused');
-        });
-    }
-
-    // Expiry Date Enter handler -> Focus Batch Reference or Save Product
-    if (expDateInput) {
-        expDateInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                if (batchInput && batchInput.offsetParent !== null) {
-                    batchInput.focus();
-                    if (typeof batchInput.select === 'function') batchInput.select();
-                } else if (saveBtn) {
-                    saveBtn.focus();
-                }
-            }
-        });
-    }
-
-    // Batch Reference Enter handler -> Focus Save Product
-    if (batchInput) {
-        batchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                if (saveBtn) {
-                    saveBtn.focus();
-                }
-            }
-        });
-    }
-    // Initial expiry requirement check on load
-    checkExpiryRequirement();
 });
 </script>
