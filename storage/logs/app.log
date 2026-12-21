@@ -233,3 +233,8 @@ Trace: #0 C:\xampp\htdocs\CURTISS\DMA Auto\CurtissPOS\core\Product.php(602): GRN
 Trace: #0 C:\Users\Susara Senaratne\.gemini\antigravity\brain\f3913004-880d-45d9-a652-0853f420ec46\scratch\import_products.php(189): Product::create(Array)
 #1 {main}
 ----------------------------------------
+[2026-12-21 12:41:13] [ERROR] UserID: Guest/CLI | IP: CLI | Failed to prepare draft sale: There is already an active transaction | File: C:\xampp\htdocs\CURTISS\DMA Auto\CurtissPOS\core\Sale.php(1404)
+Trace: #0 C:\xampp\htdocs\CURTISS\DMA Auto\CurtissPOS\core\Sale.php(1404): PDO->beginTransaction()
+#1 Standard input code(22): Sale::prepareDraftSale(Array, 1, 1)
+#2 {main}
+----------------------------------------

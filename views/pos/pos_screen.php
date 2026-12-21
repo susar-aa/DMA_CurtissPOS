@@ -7213,7 +7213,15 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             })
-            .then(res => res.json())
+            .then(async res => {
+                const rawText = await res.text();
+                try {
+                    return JSON.parse(rawText);
+                } catch (parseErr) {
+                    console.error('pos_api.php non-JSON response:', res.status, rawText);
+                    throw new Error(`HTTP ${res.status}: ${rawText.replace(/<[^>]*>/g, ' ').trim().slice(0, 220) || 'Invalid JSON response'}`);
+                }
+            })
             .then(res => {
                 isPreparingDraft = false;
                 if (payHeroBtn) payHeroBtn.style.opacity = '1';
@@ -7227,7 +7235,8 @@
             .catch((err) => {
                 isPreparingDraft = false;
                 if (payHeroBtn) payHeroBtn.style.opacity = '1';
-                alert("Network error: Unable to reach server. Please check your internet connection.");
+                console.error('prepare_draft error:', err);
+                alert("Server/Network error: " + (err && err.message ? err.message : "Unable to reach server. Please check your internet connection."));
             });
         }
 
