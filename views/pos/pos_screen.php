@@ -10235,15 +10235,26 @@
         // Full-Screen Customer Credit Outstanding & Collections Modal Helpers
         function openCreditCollectModal() {
             const modal = document.getElementById('modal-pos-credit-collect');
-                    eligibleSubtotal += lineTotal;
-                }
-            });
-            const invDiscountStr = summaryDiscountInput ? summaryDiscountInput.value.trim() : '';
-            const parsedInvDisc = parseDiscountJS(invDiscountStr, eligibleSubtotal);
-            const rawPayable = Math.max(0, subtotal - parsedInvDisc.total_discount);
-            const appliedCreditsTotal = appliedCreditNotes.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
-            return Math.max(0, rawPayable - appliedCreditsTotal);
+            const iframe = document.getElementById('pos-credit-collect-iframe');
+            if (!modal || !iframe) return;
+
+            if (!iframe.src || iframe.src === 'about:blank' || !iframe.src.includes('customer_payments.php')) {
+                iframe.src = 'customer_payments.php?embedded=1';
+            }
+            openModal('modal-pos-credit-collect');
         }
+
+        function closeCreditCollectModal() {
+            closeModal('modal-pos-credit-collect');
+            lastModalClosedTime = Date.now();
+            setTimeout(() => {
+                if (searchInput && !document.querySelector('.pos-modal.active')) {
+                    searchInput.focus();
+                }
+            }, 180);
+        }
+        window.openCreditCollectModal = openCreditCollectModal;
+        window.closeCreditCollectModal = closeCreditCollectModal;
 
         function openRedeemCreditModal() {
             const modal = document.getElementById('modal-redeem-credit');
