@@ -68,7 +68,7 @@ class Inventory
                     p.sku LIKE :s1 OR 
                     p.barcode LIKE :s2 OR 
                     p.name LIKE :s3 OR 
-                    COALESCE(b.name, '') LIKE :s4 OR 
+                    COALESCE(p.description, '') LIKE :s4 OR 
                     COALESCE(c.name, '') LIKE :s5 OR 
                     CAST(p.cost AS CHAR) LIKE :s6 OR 
                     FORMAT(p.cost, 2) LIKE :s7 OR 

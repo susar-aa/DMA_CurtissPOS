@@ -238,3 +238,15 @@ Trace: #0 C:\xampp\htdocs\CURTISS\DMA Auto\CurtissPOS\core\Sale.php(1404): PDO->
 #1 Standard input code(22): Sale::prepareDraftSale(Array, 1, 1)
 #2 {main}
 ----------------------------------------
+[2026-12-22 21:31:33] [ERROR] UserID: Guest/CLI | IP: CLI | Failed to fetch branch inventory list: Class "MaskingHelper" not found | File: C:\xampp\htdocs\CURTISS\DMA Auto\CurtissPOS\core\Inventory.php(52)
+Trace: #0 Command line code(1): Inventory::getInventoryList(1, Array, 1, 25)
+#1 {main}
+----------------------------------------
+[2026-12-22 21:32:02] [ERROR] UserID: Guest/CLI | IP: CLI | Failed to fetch branch inventory list: Class "MaskingHelper" not found | File: C:\xampp\htdocs\CURTISS\DMA Auto\CurtissPOS\core\Inventory.php(52)
+Trace: #0 Command line code(1): Inventory::getInventoryList(1, Array, 1, 25)
+#1 {main}
+----------------------------------------
+[2026-12-22 21:32:02] [ERROR] UserID: Guest/CLI | IP: CLI | Failed to fetch branch inventory list: Class "MaskingHelper" not found | File: C:\xampp\htdocs\CURTISS\DMA Auto\CurtissPOS\core\Inventory.php(52)
+Trace: #0 Command line code(1): Inventory::getInventoryList(1, Array, 1, 25)
+#1 {main}
+----------------------------------------

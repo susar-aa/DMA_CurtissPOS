@@ -1365,7 +1365,8 @@ function changeProductLimit(newLimit) {
     const params = new URLSearchParams(window.location.search);
     params.set('limit', newLimit);
     params.set('page', '1');
-    window.location.href = 'products?' + params.toString();
+    const curPage = window.location.pathname.split('/').pop() || 'inventory';
+    window.location.href = curPage + '?' + params.toString();
 }
 
 /* ── Realtime Search in Floating Bottom Nav Bar (Rule 4) ── */
@@ -1474,7 +1475,8 @@ function executeServerSearch(encodedQuery) {
         params.delete('search');
     }
     params.set('page', '1');
-    window.location.href = 'products?' + params.toString();
+    const curPage = window.location.pathname.split('/').pop() || 'inventory';
+    window.location.href = curPage + '?' + params.toString();
 }
 
 function submitRestore(productId) {
