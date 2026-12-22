@@ -1,3 +1,6 @@
+
+
+
 <?php
 /**
  * Curtiss POS - Product Form View (Create & Edit)
@@ -268,23 +271,16 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
                 </select>
             </div>
 
-            <!-- Row 2: Description -->
+            <!-- Row 2: Product Name -->
             <div style="margin-bottom: 16px;">
-                <label class="f-label" for="description">2. Description</label>
-                <input type="text" name="description" id="description" class="f-input" autocomplete="off" value="<?= View::escape($product['description'] ?? '') ?>" placeholder="e.g. ROG Zephyrus G14 16GB RAM 1TB SSD">
-                <span class="f-subtext">Automatically appends to the Product Name.</span>
+                <label class="f-label" for="name">2. Product Name <span style="color: #ef4444;">*</span></label>
+                <input type="text" name="name" id="name" class="f-input" autocomplete="off" value="<?= View::escape($product['name'] ?? '') ?>" placeholder="e.g. Capillary 0.36 (Deep Freezer)" required autofocus>
             </div>
 
-            <!-- Row 4: Auto-Generated Product Name Display (Clean Read-Only Display) -->
+            <!-- Row 3: Description -->
             <div style="margin-bottom: 24px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <label class="f-label" style="margin: 0;">Auto-Generated Product Name <span style="color: #ef4444;">*</span></label>
-                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 999px;">Auto: (Category) (Description)</span>
-                </div>
-                <div id="name_display" style="min-height: 42px; display: flex; align-items: center; padding: 8px 14px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-weight: 700; color: #0f172a; letter-spacing: -0.01em; box-sizing: border-box;">
-                    <span id="name_preview_text"><?= !empty($product['name']) ? View::escape($product['name']) : '<span style="color: #94a3b8; font-weight: 500; font-style: italic;">Select Category and enter Description to generate product name...</span>' ?></span>
-                </div>
-                <input type="hidden" name="name" id="name" value="<?= View::escape($product['name'] ?? '') ?>" required>
+                <label class="f-label" for="description">3. Description</label>
+                <input type="text" name="description" id="description" class="f-input" autocomplete="off" value="<?= View::escape($product['description'] ?? '') ?>" placeholder="Optional notes or unit (e.g. Unit: ft)">
             </div>
 
             <!-- SECTION 2: PRICING & INVENTORY -->
@@ -452,54 +448,6 @@ document.addEventListener('DOMContentLoaded', () => {
         window.CurtissSearchableSelect.attach(catSelectEl, { placeholder: '-- Select Category --', searchPlaceholder: 'Search category...' });
     }
 
-    // 3. Product Name Auto-Generation: (Category) (Description)
-    const nameInput = document.getElementById('name');
-    const namePreviewText = document.getElementById('name_preview_text');
-    const descInput = document.getElementById('description');
-    if (!catSelectEl || !nameInput) return;
-
-    function capitalizeWords(str) {
-        return (str || '').replace(/(^|[\s\-\/\(])([a-z])/g, function(match, prefix, char) {
-            return prefix + char.toUpperCase();
-        });
-    }
-
-    function updateNameAutoPrefix() {
-        const selectedCatOpt = catSelectEl.options[catSelectEl.selectedIndex];
-
-        const catName = selectedCatOpt && selectedCatOpt.value ? (selectedCatOpt.getAttribute('data-name') || selectedCatOpt.text || '').trim() : '';
-        const descVal = descInput ? descInput.value.trim() : '';
-
-        const parts = [];
-        if (catName) parts.push(catName);
-        if (descVal) parts.push(descVal);
-
-        let fullName = parts.join(' ');
-        fullName = capitalizeWords(fullName);
-
-        nameInput.value = fullName;
-        if (namePreviewText) {
-            namePreviewText.innerHTML = fullName 
-                ? escapeHtml(fullName) 
-                : '<span style="color: #94a3b8; font-weight: 500; font-style: italic;">Select Category and enter Description to generate product name...</span>';
-        }
-    }
-
-    catSelectEl.addEventListener('change', updateNameAutoPrefix);
-
-    descInput?.addEventListener('input', function() {
-        const selStart = this.selectionStart;
-        const selEnd = this.selectionEnd;
-        const oldVal = this.value;
-        const newVal = capitalizeWords(oldVal);
-        if (oldVal !== newVal) {
-            this.value = newVal;
-            if (typeof this.setSelectionRange === 'function') {
-                this.setSelectionRange(selStart, selEnd);
-            }
-        }
-        updateNameAutoPrefix();
-    });
 });
 
 /* ── Quick Add Modal Script ── */
