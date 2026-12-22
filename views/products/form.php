@@ -272,15 +272,9 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
             </div>
 
             <!-- Row 2: Product Name -->
-            <div style="margin-bottom: 16px;">
+            <div style="margin-bottom: 24px;">
                 <label class="f-label" for="name">2. Product Name <span style="color: #ef4444;">*</span></label>
                 <input type="text" name="name" id="name" class="f-input" autocomplete="off" value="<?= View::escape($product['name'] ?? '') ?>" placeholder="e.g. Capillary 0.36 (Deep Freezer)" required autofocus>
-            </div>
-
-            <!-- Row 3: Description -->
-            <div style="margin-bottom: 24px;">
-                <label class="f-label" for="description">3. Description</label>
-                <input type="text" name="description" id="description" class="f-input" autocomplete="off" value="<?= View::escape($product['description'] ?? '') ?>" placeholder="Optional notes or unit (e.g. Unit: ft)">
             </div>
 
             <!-- SECTION 2: PRICING & INVENTORY -->
