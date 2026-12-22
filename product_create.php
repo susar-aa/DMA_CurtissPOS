@@ -6,7 +6,6 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/core/Product.php';
 require_once __DIR__ . '/core/Category.php';
-require_once __DIR__ . '/core/Supplier.php';
 
 Auth::requireAuth();
 
@@ -72,12 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $categories = Category::all(true, $activeBranchId);
-$suppliers = Supplier::all(false, null, $activeBranchId);
 
 View::render('products/form', [
     'isEdit'     => false,
     'product'    => $data,
     'errors'     => $errors,
-    'categories' => $categories,
-    'suppliers'  => $suppliers
+    'categories' => $categories
 ], 'Add New Product - Curtiss POS');

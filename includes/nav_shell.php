@@ -182,14 +182,6 @@ if (Auth::hasPermission('grn.view')) {
     $purchModules[] = ['label' => 'Goods Received (GRN)', 'url' => 'grns', 'scripts' => ['grns', 'grns.php', 'grn_create', 'grn_create.php'], 'desc' => 'Stock receiving',
         'icon' => navIcon('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')];
 }
-if (Auth::hasPermission('suppliers.view') || Auth::hasPermission('suppliers.manage')) {
-    $purchModules[] = ['label' => 'Suppliers', 'url' => 'suppliers', 'scripts' => ['suppliers', 'suppliers.php'], 'desc' => 'Supplier master',
-        'icon' => navIcon('<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 8"/>')];
-}
-if (Auth::hasPermission('view_supplier_returns') || Auth::hasPermission('create_supplier_return')) {
-    $purchModules[] = ['label' => 'Supplier Returns', 'url' => 'supplier_returns', 'scripts' => ['supplier_returns', 'supplier_returns.php'], 'desc' => 'Return to supplier',
-        'icon' => navIcon('<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>')];
-}
 if (count($purchModules) > 0) {
     $categories[] = ['label' => 'Purchasing', 'icon' => navIcon('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>'), 'modules' => $purchModules];
 }
@@ -301,12 +293,6 @@ $pageLabelMap = [
     'purchase_orders.php'   => 'Purchase Orders',
     'grns'                  => 'GRN',
     'grns.php'              => 'GRN',
-    'supplier_payments'     => 'Supplier Payments',
-    'supplier_payments.php' => 'Supplier Payments',
-    'supplier_returns'      => 'Supplier Returns',
-    'supplier_returns.php'  => 'Supplier Returns',
-    'supplier_credits'      => 'Supplier Credits',
-    'supplier_credits.php'  => 'Supplier Credits',
     'inventory'             => 'Inventory',
     'inventory.php'         => 'Inventory',
     'inventory_lots'        => 'Price & Cost Lots',
@@ -325,8 +311,6 @@ $pageLabelMap = [
     'products.php'          => 'Inventory',
     'categories'            => 'Categories',
     'categories.php'        => 'Categories',
-    'suppliers'             => 'Suppliers',
-    'suppliers.php'         => 'Suppliers',
     'cheque_management'     => 'Cheque Management',
     'cheque_management.php' => 'Cheque Management',
     'bank_accounts'         => 'Bank Accounts',
@@ -376,8 +360,6 @@ $contextMap = [
     'products.php'          => ['placeholder' => 'Search products...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'customers'             => ['placeholder' => 'Search customers...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'customers.php'         => ['placeholder' => 'Search customers...', 'targetSelector' => '#searchInput, input[name="search"]'],
-    'suppliers'             => ['placeholder' => 'Search suppliers...', 'targetSelector' => '#searchInput, input[name="search"]'],
-    'suppliers.php'         => ['placeholder' => 'Search suppliers...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'purchase_orders'       => ['placeholder' => 'Search POs...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'purchase_orders.php'   => ['placeholder' => 'Search POs...', 'targetSelector' => '#searchInput, input[name="search"]'],
     'grns'                  => ['placeholder' => 'Search GRNs...', 'targetSelector' => '#searchInput, input[name="search"]'],

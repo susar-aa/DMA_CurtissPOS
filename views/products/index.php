@@ -1399,7 +1399,8 @@ function registerBottomSearch() {
                         params.delete('search');
                     }
                     params.set('page', '1');
-                    window.location.href = 'products?' + params.toString();
+                    const curPage = window.location.pathname.split('/').pop() || 'inventory';
+                    window.location.href = curPage + '?' + params.toString();
                 }
             });
         }

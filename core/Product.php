@@ -116,7 +116,7 @@ class Product
                 $cleanSearch = '%' . $stripped . '%';
                 $where[] = "(
                     p.sku LIKE :s1 OR p.barcode LIKE :s2 OR p.name LIKE :s3 OR
-                    b.name LIKE :s4 OR c.name LIKE :s5 OR s.name LIKE :s6 OR
+                    COALESCE(p.description, '') LIKE :s4 OR c.name LIKE :s5 OR s.name LIKE :s6 OR
                     p.status LIKE :s7 OR
                     CAST(p.cost AS CHAR) LIKE :s8 OR FORMAT(p.cost, 2) LIKE :s9 OR REPLACE(FORMAT(p.cost, 2), ',', '') LIKE :s10 OR CONCAT('LKR ', FORMAT(p.cost, 2)) LIKE :s11 OR CONCAT('Rs. ', FORMAT(p.cost, 2)) LIKE :s12 OR
                     CAST(p.selling_price AS CHAR) LIKE :s13 OR FORMAT(p.selling_price, 2) LIKE :s14 OR REPLACE(FORMAT(p.selling_price, 2), ',', '') LIKE :s15 OR CONCAT('LKR ', FORMAT(p.selling_price, 2)) LIKE :s16 OR CONCAT('Rs. ', FORMAT(p.selling_price, 2)) LIKE :s17 OR
@@ -400,9 +400,7 @@ class Product
         $sellingPrice = (float)($data['selling_price'] ?? 0);
         $openingStock = (float)($data['opening_stock'] ?? 0);
 
-        if (empty($barcode)) {
-            $errors[] = 'Barcode is required.';
-        } else {
+        if (!empty($barcode)) {
             $sql = "SELECT id FROM products WHERE barcode = :barcode AND branch_id = :branch_id AND deleted_at IS NULL";
             $params = [':barcode' => $barcode, ':branch_id' => $activeBranchId];
             if ($ignoreId) {
@@ -434,10 +432,6 @@ class Product
 
         if (empty($name)) {
             $errors[] = 'Product Name is required.';
-        }
-
-        if ($supplierId <= 0 || !Supplier::find($supplierId, $activeBranchId)) {
-            $errors[] = 'Please select a valid Supplier for this branch.';
         }
 
         if ($cost < 0) {
@@ -472,7 +466,10 @@ class Product
                 $db->beginTransaction();
             }
 
-            $barcode = trim($data['barcode']);
+            $barcode = trim($data['barcode'] ?? '');
+            if ($barcode === '') {
+                $barcode = 'PRD-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+            }
             $sku = self::normalizeSku($data['sku'] ?? $barcode);
             if (empty($sku)) {
                 $sku = $barcode;
@@ -480,7 +477,16 @@ class Product
             $categoryId = (int)$data['category_id'];
             $description = trim($data['description'] ?? '');
             $name = trim($data['name']);
-            $supplierId = (int)$data['supplier_id'];
+            $supplierId = (int)($data['supplier_id'] ?? 0);
+            if ($supplierId <= 0) {
+                $defaultSup = Database::fetchOne("SELECT id FROM suppliers WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1");
+                if ($defaultSup) {
+                    $supplierId = (int)$defaultSup['id'];
+                } else {
+                    Database::execute("INSERT INTO suppliers (branch_id, supplier_code, name, status) VALUES (:b, 'SUP-DEFAULT', 'Default Supplier', 'active')", [':b' => $branchId]);
+                    $supplierId = (int)$db->lastInsertId();
+                }
+            }
             $cost = (float)$data['cost'];
             $sellingPrice = (float)$data['selling_price'];
             $openingStock = (float)($data['opening_stock'] ?? 0);
@@ -656,12 +662,18 @@ class Product
         }
 
         try {
-            $barcode = trim($data['barcode']);
+            $barcode = trim($data['barcode'] ?? '');
+            if ($barcode === '') {
+                $barcode = (string)($product['barcode'] ?? ('PRD-' . $id));
+            }
             $sku = self::normalizeSku($data['sku'] ?? ($product['sku'] ?: $barcode));
             $categoryId = (int)$data['category_id'];
             $description = trim($data['description'] ?? ($product['description'] ?? ''));
             $name = trim($data['name']);
-            $supplierId = (int)$data['supplier_id'];
+            $supplierId = (int)($data['supplier_id'] ?? 0);
+            if ($supplierId <= 0) {
+                $supplierId = (int)($product['supplier_id'] ?? 1);
+            }
             $cost = (float)$data['cost'];
             $sellingPrice = (float)$data['selling_price'];
             $openingStock = (float)($data['opening_stock'] ?? $product['opening_stock']);

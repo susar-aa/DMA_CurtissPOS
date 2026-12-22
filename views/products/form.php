@@ -255,82 +255,22 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
                 Product Identification & Categorization
             </div>
 
-            <!-- Row 1: Barcode -->
-            <div class="grid-2-col">
-                <div>
-                    <label class="f-label" for="barcode">1. Barcode <span style="color: #ef4444;">*</span></label>
-                    <input type="text" name="barcode" id="barcode" class="f-input" value="<?= View::escape($product['barcode'] ?? '') ?>" placeholder="e.g. 893450001001" required autofocus>
-                </div>
-            </div>
-
-            <!-- Row 2: Category, Suppliers -->
-            <div class="grid-2-col">
-                <div>
-                    <label class="f-label" for="category_id">3. Category <span style="color: #ef4444;">*</span></label>
-                    <select name="category_id" id="category_id" class="f-input curtiss-select-enhance" data-create-type="category" required>
-                        <option value="">-- Select Category --</option>
-                        <?php foreach ($categories as $c): ?>
-                            <option value="<?= $c['id'] ?>" data-name="<?= View::escape($c['name']) ?>" <?= ((int)($product['category_id'] ?? 0) === (int)$c['id']) ? 'selected' : '' ?>>
-                                <?= View::escape($c['name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div>
-                    <?php
-                    $initSupplierIds = !empty($product['supplier_ids']) ? (array)$product['supplier_ids'] : (!empty($product['supplier_id']) ? [(int)$product['supplier_id']] : []);
-                    $primarySupplierId = (int)($product['supplier_id'] ?? ($initSupplierIds[0] ?? 0));
-
-                    // Ensure any existing linked supplier not currently in $suppliers list is fetched so its actual name displays
-                    $existingSuppIds = array_map(fn($s) => (int)$s['id'], $suppliers);
-                    foreach ($initSupplierIds as $sid) {
-                        $sid = (int)$sid;
-                        if ($sid > 0 && !in_array($sid, $existingSuppIds)) {
-                            try {
-                                $extraSupp = Database::fetchOne("SELECT id, name, supplier_code FROM suppliers WHERE id = :id", [':id' => $sid]);
-                                if ($extraSupp) {
-                                    $suppliers[] = $extraSupp;
-                                    $existingSuppIds[] = $sid;
-                                }
-                            } catch (Throwable $e) {}
-                        }
-                    }
-                    ?>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <label class="f-label" style="margin: 0;">4. Suppliers <span style="color: #ef4444;">*</span></label>
-                        <span style="font-size: 11px; color: #64748b; font-weight: 600;">Multiple suppliers supported</span>
-                    </div>
-
-                    <!-- Hidden inputs container for form submission -->
-                    <input type="hidden" name="supplier_id" id="primary_supplier_id" value="<?= $primarySupplierId ?>">
-                    <div id="supplier_hidden_inputs">
-                        <?php foreach ($initSupplierIds as $sid): ?>
-                            <input type="hidden" name="supplier_ids[]" value="<?= (int)$sid ?>" id="hidden_supp_<?= (int)$sid ?>">
-                        <?php endforeach; ?>
-                    </div>
-
-                    <!-- Selected Supplier Badges Display -->
-                    <div id="selected_suppliers_container" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; min-height: 26px;">
-                        <!-- Rendered by JS -->
-                    </div>
-
-                    <!-- Searchable Picker Combobox -->
-                    <select id="multi_supplier_picker" class="f-input curtiss-select-enhance" data-create-type="supplier" onchange="handleSupplierPickerChange(this.value)">
-                        <option value="">+ Add / Select Supplier...</option>
-                        <?php foreach ($suppliers as $s): ?>
-                            <option value="<?= $s['id'] ?>" data-name="<?= View::escape($s['name']) ?>">
-                                <?= View::escape($s['name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <span class="f-subtext">Click any badge to set as Primary Supplier. Click &times; to remove.</span>
-                </div>
-            </div>
-
-            <!-- Row 3: Description -->
+            <!-- Row 1: Category -->
             <div style="margin-bottom: 16px;">
-                <label class="f-label" for="description">5. Description</label>
+                <label class="f-label" for="category_id">1. Category <span style="color: #ef4444;">*</span></label>
+                <select name="category_id" id="category_id" class="f-input curtiss-select-enhance" data-create-type="category" required>
+                    <option value="">-- Select Category --</option>
+                    <?php foreach ($categories as $c): ?>
+                        <option value="<?= $c['id'] ?>" data-name="<?= View::escape($c['name']) ?>" <?= ((int)($product['category_id'] ?? 0) === (int)$c['id']) ? 'selected' : '' ?>>
+                            <?= View::escape($c['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <!-- Row 2: Description -->
+            <div style="margin-bottom: 16px;">
+                <label class="f-label" for="description">2. Description</label>
                 <input type="text" name="description" id="description" class="f-input" autocomplete="off" value="<?= View::escape($product['description'] ?? '') ?>" placeholder="e.g. ROG Zephyrus G14 16GB RAM 1TB SSD">
                 <span class="f-subtext">Automatically appends to the Product Name.</span>
             </div>
@@ -417,12 +357,6 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
                 <a href="inventory.php" style="border-radius: 9999px; font-weight: 600; font-size: 0.88rem; padding: 11px 24px; background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; text-decoration: none; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px;">
                     Cancel
                 </a>
-                <?php if (!$isEdit): ?>
-                <button type="submit" name="save_and_print" value="1" id="btnSaveAndPrintProduct" style="border-radius: 9999px; font-weight: 600; font-size: 0.88rem; padding: 11px 24px; background: #2563eb; border: none; color: #ffffff; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25); transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 8px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    Save &amp; Print Barcode
-                </button>
-                <?php endif; ?>
                 <button type="submit" id="btnSaveProduct" style="border-radius: 9999px; font-weight: 600; font-size: 0.88rem; padding: 11px 32px; background: #0f172a; border: none; color: #ffffff; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2); transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 8px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
                     <?= $isEdit ? 'Update Product' : 'Create Product' ?>
@@ -432,7 +366,7 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
     </div>
 </div>
 
-<!-- Modal for Quick Adding Brand / Category / Supplier -->
+<!-- Modal for Quick Adding Category -->
 <div id="quickAddModal" class="curtiss-modal-backdrop">
     <div class="curtiss-modal-card" style="max-width: 420px;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;">
@@ -468,147 +402,8 @@ $formAction = $isEdit ? 'product_edit?id=' . (int)$product['id'] : 'product_crea
     </div>
 </div>
 
-<!-- Searchable Select, Multi-Supplier & Auto-Generation Script -->
+<!-- Searchable Select & Auto-Generation Script -->
 <script>
-// Multi-Supplier State
-const suppliersDirectory = <?= json_encode(array_map(fn($s) => ['id' => (int)$s['id'], 'name' => $s['name']], $suppliers)) ?>;
-let selectedSuppliers = <?= json_encode(array_values(array_map(function($sid) use ($suppliers, $primarySupplierId) {
-    $sMatch = array_filter($suppliers, fn($s) => (int)$s['id'] === (int)$sid);
-    $sObj = !empty($sMatch) ? reset($sMatch) : null;
-    return [
-        'id' => (int)$sid,
-        'name' => $sObj['name'] ?? "Supplier #$sid",
-        'is_primary' => ((int)$sid === (int)$primarySupplierId)
-    ];
-}, $initSupplierIds))) ?>;
-
-function renderSupplierPills() {
-    const container = document.getElementById('selected_suppliers_container');
-    const hiddenWrap = document.getElementById('supplier_hidden_inputs');
-    const primaryInput = document.getElementById('primary_supplier_id');
-    if (!container || !hiddenWrap) return;
-
-    container.innerHTML = '';
-    hiddenWrap.innerHTML = '';
-
-    if (selectedSuppliers.length === 0) {
-        container.innerHTML = '<span style="font-size: 11px; color: #94a3b8; font-style: italic; line-height: 26px;">No suppliers selected yet (select at least one below)</span>';
-        if (primaryInput) primaryInput.value = '';
-        return;
-    }
-
-    let primaryExists = selectedSuppliers.some(s => s.is_primary);
-    if (!primaryExists && selectedSuppliers.length > 0) {
-        selectedSuppliers[0].is_primary = true;
-    }
-
-    const primaryObj = selectedSuppliers.find(s => s.is_primary) || selectedSuppliers[0];
-    if (primaryInput) primaryInput.value = primaryObj.id;
-
-    selectedSuppliers.forEach(s => {
-        // Hidden input for submission
-        const inEl = document.createElement('input');
-        inEl.type = 'hidden';
-        inEl.name = 'supplier_ids[]';
-        inEl.value = s.id;
-        hiddenWrap.appendChild(inEl);
-
-        // Visual Pill Badge
-        const pill = document.createElement('div');
-        pill.className = 'supplier-pill' + (s.is_primary ? ' is-primary' : '');
-        pill.style.cssText = `
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-size: 11.5px;
-            font-weight: 700;
-            background: ${s.is_primary ? '#0f172a' : '#f1f5f9'};
-            color: ${s.is_primary ? '#ffffff' : '#334155'};
-            border: 1px solid ${s.is_primary ? '#0f172a' : '#cbd5e1'};
-            cursor: pointer;
-            transition: all 0.15s ease;
-        `;
-        pill.title = s.is_primary ? 'Primary Supplier' : 'Click to set as Primary Supplier';
-        pill.onclick = () => setPrimarySupplier(s.id);
-
-        pill.innerHTML = `
-            <span>${escapeHtml(s.name)}</span>
-            ${s.is_primary ? '<span style="background: #2563eb; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 999px; text-transform: uppercase;">Primary</span>' : ''}
-            <span onclick="event.stopPropagation(); removeSupplier(${s.id})" style="color: ${s.is_primary ? '#94a3b8' : '#64748b'}; font-size: 14px; font-weight: 800; cursor: pointer; padding-left: 2px;" title="Remove supplier">&times;</span>
-        `;
-        container.appendChild(pill);
-    });
-}
-
-function handleSupplierPickerChange(val) {
-    const suppId = parseInt(val);
-    if (!suppId) return;
-
-    let suppName = '';
-    const picker = document.getElementById('multi_supplier_picker');
-    if (picker && picker.selectedOptions && picker.selectedOptions[0]) {
-        suppName = (picker.selectedOptions[0].getAttribute('data-name') || picker.selectedOptions[0].text || '').trim();
-    }
-    if (!suppName) {
-        const suppObj = suppliersDirectory.find(s => s.id === suppId);
-        suppName = suppObj ? suppObj.name : `Supplier #${suppId}`;
-    }
-    if (!suppliersDirectory.some(s => s.id === suppId)) {
-        suppliersDirectory.push({ id: suppId, name: suppName });
-    }
-    addSupplier(suppId, suppName);
-}
-
-function addSupplier(suppId, suppName) {
-    const id = parseInt(suppId);
-    if (!id) return;
-    if (selectedSuppliers.some(s => s.id === id)) {
-        const picker = document.getElementById('multi_supplier_picker');
-        if (picker) {
-            picker.value = '';
-            if (picker._curtissSelect) picker._curtissSelect.refreshOptions();
-        }
-        return;
-    }
-
-    const isFirst = selectedSuppliers.length === 0;
-    selectedSuppliers.push({
-        id: id,
-        name: suppName,
-        is_primary: isFirst
-    });
-
-    renderSupplierPills();
-
-    const picker = document.getElementById('multi_supplier_picker');
-    if (picker) {
-        picker.value = '';
-        if (picker._curtissSelect) {
-            picker._curtissSelect.refreshOptions();
-        }
-    }
-}
-
-function removeSupplier(suppId) {
-    const id = parseInt(suppId);
-    const wasPrimary = selectedSuppliers.some(s => s.id === id && s.is_primary);
-    selectedSuppliers = selectedSuppliers.filter(s => s.id !== id);
-    if (wasPrimary && selectedSuppliers.length > 0) {
-        selectedSuppliers[0].is_primary = true;
-    }
-    renderSupplierPills();
-}
-
-function setPrimarySupplier(suppId) {
-    const id = parseInt(suppId);
-    selectedSuppliers.forEach(s => {
-        s.is_primary = (s.id === id);
-    });
-    renderSupplierPills();
-}
-
 // Margin & Selling Price Auto-Calculations
 function calcProductMarginFromCost() {
     const costInput = document.getElementById('cost');
@@ -650,16 +445,11 @@ function calcProductMarginFromPrice() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Initialize Multi-Supplier Pills
-    renderSupplierPills();
-
-    // 2. Initialize Searchable Select Components
+    // 1. Initialize Searchable Select Components
     const catSelectEl = document.getElementById('category_id');
-    const supPickerEl = document.getElementById('multi_supplier_picker');
 
     if (window.CurtissSearchableSelect) {
         window.CurtissSearchableSelect.attach(catSelectEl, { placeholder: '-- Select Category --', searchPlaceholder: 'Search category...' });
-        window.CurtissSearchableSelect.attach(supPickerEl, { placeholder: '+ Add / Select Supplier...', searchPlaceholder: 'Search supplier to add...' });
     }
 
     // 3. Product Name Auto-Generation: (Category) (Description)

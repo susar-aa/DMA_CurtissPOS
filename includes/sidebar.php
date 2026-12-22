@@ -126,7 +126,7 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
         <?php endif; ?>
 
         <!-- Purchasing & GRN -->
-        <?php if (Auth::hasPermission('po.view') || Auth::hasPermission('grn.view') || Auth::hasPermission('view_supplier_returns') || Auth::hasPermission('create_supplier_return') || Auth::hasPermission('suppliers.view') || Auth::hasPermission('suppliers.manage')): ?>
+        <?php if (Auth::hasPermission('po.view') || Auth::hasPermission('grn.view')): ?>
         <div class="nav-section-title">Purchasing & GRN</div>
 
         <?php if (Auth::hasPermission('po.view')): ?>
@@ -165,42 +165,6 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </svg>
             </span>
             <span>Bulk GRN Import</span>
-        </a>
-        <?php endif; ?>
-
-        <?php if (Auth::hasPermission('view_supplier_returns') || Auth::hasPermission('create_supplier_return')): ?>
-        <a href="supplier_returns.php" class="nav-item <?= ($currentScript === 'supplier_returns.php') ? 'active' : '' ?>">
-            <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="1 4 1 10 7 10"></polyline>
-                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                </svg>
-            </span>
-            <span>Supplier Returns</span>
-        </a>
-        <?php endif; ?>
-
-        <?php if (Auth::hasPermission('manage_supplier_credits') || Auth::hasPermission('view_supplier_returns') || Auth::hasRole(ROLE_SUPER_ADMIN, ROLE_ADMIN, ROLE_MANAGER)): ?>
-        <a href="supplier_credits.php" class="nav-item <?= ($currentScript === 'supplier_credits.php') ? 'active' : '' ?>">
-            <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                    <line x1="2" y1="10" x2="22" y2="10"></line>
-                </svg>
-            </span>
-            <span>Supplier Credits</span>
-        </a>
-        <?php endif; ?>
-
-        <?php if (Auth::hasPermission('suppliers.view') || Auth::hasPermission('suppliers.manage')): ?>
-        <a href="suppliers.php" class="nav-item <?= ($currentScript === 'suppliers.php') ? 'active' : '' ?>">
-            <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="1" y="3" width="15" height="13"></rect>
-                    <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
-                </svg>
-            </span>
-            <span>Suppliers</span>
         </a>
         <?php endif; ?>
         <?php endif; ?>
